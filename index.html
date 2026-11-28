@@ -66,7 +66,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=v90" />
+  <link rel="stylesheet" href="./css/style.css?v=v105" />
 </head>
 <body class="bg-[#FAFAFA] text-slate-900 font-sans antialiased selection:bg-red-500 selection:text-white">
 
@@ -620,15 +620,20 @@
                   <button class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition" data-filter="confirmed">Đã điểm danh</button>
                   <button class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition" data-filter="pending">Chưa điểm danh</button>
                   <button class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition" data-filter="off">Xin OFF</button>
+                  <button class="roster-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition" data-filter="xin_len_ca">Xin Lên Ca</button>
                 </div>
-                <div class="text-[11px] text-slate-400 font-mono">
-                  * Chỉnh sửa trực tiếp vị trí vào ô rồi bấm Lưu Lịch
+                <div class="flex items-center gap-3 text-[11px] text-slate-400 font-mono flex-wrap">
+                  <span id="xinOffSyncIndicator" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                    <span class="pulse-live-dot"></span>
+                    <span>XIN_OFF: Đang đồng bộ...</span>
+                  </span>
+                  <span class="hidden sm:inline">* Chỉnh sửa trực tiếp vị trí vào ô rồi bấm Lưu Lịch</span>
                 </div>
               </div>
 
               <!-- Bảng Roster -->
               <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full text-left roster-card-table">
                   <thead>
                     <tr class="bg-[#080D1A]/60 text-slate-400 text-xs uppercase font-semibold border-b border-[#1E293B]">
                       <th class="p-3 text-center w-12">STT</th>
@@ -644,7 +649,7 @@
                       <th class="p-3 text-center w-14 whitespace-nowrap">Đổi</th>
                     </tr>
                   </thead>
-                  <tbody id="adminRosterTableBody" class="divide-y divide-[#1E293B]">
+                  <tbody id="adminRosterTableBody">
                     <!-- Injected dynamically -->
                   </tbody>
                 </table>
@@ -1988,22 +1993,22 @@
   </div>
 
   <!-- Javascript Modules (Tuân thủ cấu trúc & Cache-Busting Versioning v92) -->
-  <script src="./js/config.js?v=v104"></script>
-  <script src="./js/utils.js?v=v104"></script>
-  <script src="./js/firebaseInit.js?v=v104"></script>
-  <script src="./js/dataManager.js?v=v104"></script>
-  <script src="./js/employee.js?v=v104"></script>
-  <script src="./js/admin/adminCore.js?v=v104"></script>
-  <script src="./js/admin/adminUI.js?v=v104"></script>
-  <script src="./js/admin/adminSalary.js?v=v104"></script>
-  <script src="./js/admin/adminBooking.js?v=v104"></script>
-  <script src="./js/admin/adminRequests.js?v=v104"></script>
-  <script src="./js/admin/adminRegistration.js?v=v104"></script>
-  <script src="./js/admin/adminManager.js?v=v104"></script>
-  <script src="./js/registration/regAPI.js?v=v104"></script>
-  <script src="./js/registration/regApp.js?v=v104"></script>
-    <script src="./js/announcements.js?v=v104"></script>
-  <script src="./js/admin/adminAnnouncements.js?v=v104"></script>
-  <script src="./js/app.js?v=v104"></script>
+  <script src="./js/config.js?v=v105"></script>
+  <script src="./js/utils.js?v=v105"></script>
+  <script src="./js/firebaseInit.js?v=v105"></script>
+  <script src="./js/dataManager.js?v=v105"></script>
+  <script src="./js/employee.js?v=v105"></script>
+  <script src="./js/admin/adminCore.js?v=v105"></script>
+  <script src="./js/admin/adminUI.js?v=v105"></script>
+  <script src="./js/admin/adminSalary.js?v=v105"></script>
+  <script src="./js/admin/adminBooking.js?v=v105"></script>
+  <script src="./js/admin/adminRequests.js?v=v105"></script>
+  <script src="./js/admin/adminRegistration.js?v=v105"></script>
+  <script src="./js/admin/adminManager.js?v=v105"></script>
+  <script src="./js/registration/regAPI.js?v=v105"></script>
+  <script src="./js/registration/regApp.js?v=v105"></script>
+    <script src="./js/announcements.js?v=v105"></script>
+  <script src="./js/admin/adminAnnouncements.js?v=v105"></script>
+  <script src="./js/app.js?v=v105"></script>
 </body>
 </html>

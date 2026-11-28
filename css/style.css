@@ -246,3 +246,163 @@ body {
     color: black;
   }
 }
+
+/* ============================================================
+   ROSTER TABLE: KHUNG BO VIỀN & NHẤP NHÁY THEO TRẠNG THÁI
+   ============================================================ */
+.roster-card-table {
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  padding: 0 10px 10px 10px;
+}
+
+.roster-card-table thead tr th {
+  border-bottom: 1px solid #1E293B;
+}
+
+.roster-row {
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.roster-row td {
+  border-top: 1.5px solid var(--row-border, rgba(148, 163, 184, 0.3));
+  border-bottom: 1.5px solid var(--row-border, rgba(148, 163, 184, 0.3));
+  background-color: var(--row-bg, rgba(15, 23, 42, 0.75));
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.roster-row td:first-child {
+  border-left: 3.5px solid var(--row-accent, #94a3b8);
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
+}
+
+.roster-row td:last-child {
+  border-right: 1.5px solid var(--row-border, rgba(148, 163, 184, 0.3));
+  border-top-right-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
+/* 1. Đã điểm danh (Emerald Green) */
+.roster-row--confirmed {
+  --row-accent: #10b981;
+  --row-border: rgba(16, 185, 129, 0.55);
+  --row-bg: rgba(6, 78, 59, 0.18);
+}
+.roster-row--confirmed td {
+  animation: roster-pulse-confirmed 2.4s ease-in-out infinite;
+}
+
+/* 2. Chưa điểm danh (Amber / Yellow) */
+.roster-row--pending {
+  --row-accent: #f59e0b;
+  --row-border: rgba(245, 158, 11, 0.55);
+  --row-bg: rgba(120, 53, 15, 0.16);
+}
+.roster-row--pending td {
+  animation: roster-pulse-pending 1.8s ease-in-out infinite;
+}
+
+/* 3. Xin OFF (Red) */
+.roster-row--off {
+  --row-accent: #ef4444;
+  --row-border: rgba(239, 68, 68, 0.6);
+  --row-bg: rgba(127, 29, 29, 0.22);
+}
+.roster-row--off td {
+  animation: roster-pulse-off 2s ease-in-out infinite;
+}
+
+/* 4. Xin Lên Ca (Cyan / Sky) */
+.roster-row--extra {
+  --row-accent: #06b6d4;
+  --row-border: rgba(6, 182, 212, 0.6);
+  --row-bg: rgba(22, 78, 99, 0.22);
+}
+.roster-row--extra td {
+  animation: roster-pulse-extra 1.9s ease-in-out infinite;
+}
+
+@keyframes roster-pulse-confirmed {
+  0%, 100% {
+    border-color: rgba(16, 185, 129, 0.38);
+    background-color: rgba(6, 78, 59, 0.14);
+    box-shadow: inset 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+  50% {
+    border-color: rgba(16, 185, 129, 0.92);
+    background-color: rgba(16, 185, 129, 0.14);
+    box-shadow: inset 0 0 14px rgba(16, 185, 129, 0.14);
+  }
+}
+
+@keyframes roster-pulse-pending {
+  0%, 100% {
+    border-color: rgba(245, 158, 11, 0.35);
+    background-color: rgba(120, 53, 15, 0.12);
+    box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+  50% {
+    border-color: rgba(251, 191, 36, 0.95);
+    background-color: rgba(245, 158, 11, 0.14);
+    box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.16);
+  }
+}
+
+@keyframes roster-pulse-off {
+  0%, 100% {
+    border-color: rgba(239, 68, 68, 0.38);
+    background-color: rgba(127, 29, 29, 0.16);
+    box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+  50% {
+    border-color: rgba(248, 113, 113, 0.95);
+    background-color: rgba(239, 68, 68, 0.16);
+    box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.18);
+  }
+}
+
+@keyframes roster-pulse-extra {
+  0%, 100% {
+    border-color: rgba(6, 182, 212, 0.38);
+    background-color: rgba(22, 78, 99, 0.16);
+    box-shadow: inset 0 0 0 0 rgba(6, 182, 212, 0);
+  }
+  50% {
+    border-color: rgba(34, 211, 238, 0.95);
+    background-color: rgba(6, 182, 212, 0.16);
+    box-shadow: inset 0 0 14px rgba(6, 182, 212, 0.18);
+  }
+}
+
+/* Chấm tròn nhấp nháy trong badge trạng thái */
+.status-pulse-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  margin-right: 6px;
+  vertical-align: middle;
+  animation: badge-dot-blink 1.4s ease-in-out infinite;
+}
+.status-pulse-dot--confirmed {
+  background-color: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.9);
+}
+.status-pulse-dot--pending {
+  background-color: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.9);
+}
+.status-pulse-dot--off {
+  background-color: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+}
+.status-pulse-dot--extra {
+  background-color: #06b6d4;
+  box-shadow: 0 0 8px rgba(6, 182, 212, 0.9);
+}
+
+@keyframes badge-dot-blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}

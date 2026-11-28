@@ -87,8 +87,10 @@ const FirebaseService = {
         employees: firebase.firestore.FieldValue.arrayUnion({
           id: employee.id || employee.empId || '',
           name: employee.name || '',
+          phone: employee.phone || '',
           timestamp: Utils.getCurrentVNTime(),
-          status: 'confirmed'
+          status: employee.status || 'confirmed',
+          note: employee.note || ''
         })
       }, { merge: true });
 

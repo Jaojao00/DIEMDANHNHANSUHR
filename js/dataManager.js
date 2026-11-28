@@ -190,7 +190,9 @@ const DataManager = {
       return null;
     })();
 
-    const [fsRes, shRes] = await Promise.all([firestorePromise, sheetsPromise]);
+    const xinOffPromise = this.loadXinOffRequests();
+
+    const [fsRes, shRes, xinOffReqs] = await Promise.all([firestorePromise, sheetsPromise, xinOffPromise]);
     firestoreRoster = fsRes;
     sheetsRoster = shRes;
 
@@ -236,12 +238,13 @@ const DataManager = {
       }
 
       this.state.roster = mergedRoster;
+      this.mergeXinOffIntoRoster(shiftId, date, xinOffReqs);
       this.recalculateStats();
-      this.saveCachedRoster(shiftId, mergedRoster);
+      this.saveCachedRoster(shiftId, this.state.roster);
 
       // Tự động chữa lành (Heal) Firestore ngay lập tức bằng danh sách đầy đủ
       if (typeof FirebaseService !== 'undefined' && FirebaseService.isInitialized) {
-        FirebaseService.saveRoster(shiftId, mergedRoster).catch((e) => console.warn(e));
+        FirebaseService.saveRoster(shiftId, this.state.roster).catch((e) => console.warn(e));
       }
 
       return this.state.roster;
@@ -250,8 +253,9 @@ const DataManager = {
     // Nếu Google Sheets không phản hồi (offline), dùng Firestore nếu có
     if (firestoreRoster && Array.isArray(firestoreRoster) && firestoreRoster.length > 0) {
       this.state.roster = firestoreRoster;
+      this.mergeXinOffIntoRoster(shiftId, date, xinOffReqs);
       this.recalculateStats();
-      this.saveCachedRoster(shiftId, firestoreRoster);
+      this.saveCachedRoster(shiftId, this.state.roster);
       return this.state.roster;
     }
 
@@ -259,6 +263,7 @@ const DataManager = {
     const cachedFallback = this.getCachedRoster(shiftId);
     if (cachedFallback && Array.isArray(cachedFallback) && cachedFallback.length > 0) {
       this.state.roster = cachedFallback;
+      this.mergeXinOffIntoRoster(shiftId, date, xinOffReqs);
       this.recalculateStats();
       return this.state.roster;
     }
@@ -271,6 +276,215 @@ const DataManager = {
     return this.state.roster;
   },
 
+  /**
+   * Chuẩn hóa ngày từ sheet XIN_OFF về dạng YYYY-MM-DD để đối chiếu chính xác
+   */
+  normalizeRequestDate(rawDate) {
+    if (!rawDate) return '';
+    const s = String(rawDate).trim();
+    // Dạng YYYY-MM-DD hoặc ISO string
+    const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (isoMatch) {
+      return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+    }
+    // Dạng DD/MM/YYYY hoặc DD-MM-YYYY
+    const vnMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (vnMatch) {
+      return `${vnMatch[3]}-${vnMatch[2].padStart(2, '0')}-${vnMatch[1].padStart(2, '0')}`;
+    }
+    // Fallback parse Date object
+    const parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) {
+      const y = parsed.getFullYear();
+      const m = String(parsed.getMonth() + 1).padStart(2, '0');
+      const d = String(parsed.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    return s;
+  },
+
+  /**
+   * Chuẩn hóa & so khớp ca làm việc từ sheet XIN_OFF với shiftId đang xem
+   */
+  isShiftMatch(reqShift, targetShiftId, fallbackText = '') {
+    const clean = (v) => String(v || '').toLowerCase().replace(/\s+/g, '').replace(/h/g, ':');
+    const target = clean(targetShiftId);
+    const raw = String(reqShift || '').trim();
+    if (!raw) return false;
+    if (raw.toUpperCase() === 'ALL' || raw.toLowerCase().includes('tất cả')) return true;
+
+    const reqClean = clean(raw);
+    if (reqClean === target) return true;
+    // Khớp dạng số gọn: 22000600 vs 22:00-06:00 vs 22h-6h
+    const digitsOnly = (v) => String(v || '').replace(/[^0-9]/g, '');
+    const tDigits = digitsOnly(targetShiftId);
+    const rDigits = digitsOnly(raw);
+    if (tDigits && rDigits && (rDigits === tDigits || (tDigits === '22000600' && (rDigits === '226' || rDigits === '2206')) || (tDigits === '18002200' && rDigits === '1822'))) {
+      return true;
+    }
+    // Khớp theo tên ca (Ca Đêm, Ca Tối, Ca Sáng, Ca Chiều)
+    const shiftObj = (CONFIG.SHIFTS || []).find((s) => s.id === targetShiftId);
+    if (shiftObj && shiftObj.name) {
+      const sNameLower = shiftObj.name.toLowerCase();
+      if (raw.toLowerCase().includes(sNameLower)) return true;
+      if (fallbackText && String(fallbackText).toLowerCase().includes(sNameLower)) return true;
+    }
+    return false;
+  },
+
+  /**
+   * Tải trực tiếp danh sách từ sheet XIN_OFF theo thời gian thực
+   */
+  async loadXinOffRequests() {
+    try {
+      const res = await this.callApi('load_requests');
+      if (res && res.success && Array.isArray(res.data)) {
+        return res.data;
+      }
+      if (Array.isArray(res)) {
+        return res;
+      }
+    } catch (e) {
+      console.warn('[DataManager] POST load_requests error:', e);
+    }
+
+    try {
+      const url = `${CONFIG.APPS_SCRIPT_URL}?action=load_requests&_t=${Date.now()}`;
+      const getRes = await fetch(url).then((r) => r.json()).catch(() => null);
+      if (Array.isArray(getRes)) return getRes;
+      if (getRes && Array.isArray(getRes.data)) return getRes.data;
+    } catch (e) {
+      console.warn('[DataManager] GET load_requests error:', e);
+    }
+    return [];
+  },
+
+  /**
+   * Hợp nhất realtime dữ liệu XIN OFF và XIN LÊN CA từ sheet XIN_OFF vào roster hiện tại
+   * Đảm bảo không bao giờ bị miss đơn nghỉ hoặc đơn xin lên ca
+   */
+  mergeXinOffIntoRoster(shiftId, date = Utils.formatDateISO(), requests = []) {
+    if (!Array.isArray(requests) || requests.length === 0) {
+      return { changed: false, offCount: 0, extraCount: 0 };
+    }
+    if (!Array.isArray(this.state.roster)) {
+      this.state.roster = [];
+    }
+
+    const targetDateISO = this.normalizeRequestDate(date || Utils.formatDateISO());
+    let changed = false;
+    let offCount = 0;
+    let extraCount = 0;
+
+    // Duyệt từ cũ -> mới (vì handleLoadRequests trả về reverse() mới nhất lên đầu)
+    const chronological = [...requests].reverse();
+
+    chronological.forEach((req) => {
+      if (!req) return;
+      const reqEmpId = Utils.normalizeOpsId(req.empId || '');
+      const reqName = String(req.empName || req.name || '').trim();
+      if (!reqEmpId && !reqName) return;
+
+      const reqDateISO = this.normalizeRequestDate(req.date);
+      if (reqDateISO && targetDateISO && reqDateISO !== targetDateISO) {
+        return; // Khác ngày đang xem
+      }
+
+      const rawType = String(req.type || 'XIN OFF').toUpperCase().replace(/_/g, ' ').trim();
+      const isXinLenCa = rawType.includes('LÊN') || rawType.includes('LEN') || rawType.includes('THẾ CA') || rawType.includes('THE CA');
+      const reqShift = String(req.shiftId || req.targetShift || req.shift || '').trim();
+      const extraNote = [req.reason, req.note].filter(Boolean).join(' - ').trim();
+
+      if (isXinLenCa) {
+        // Xin Lên Ca: phải khớp ca đang xem (nếu sheet có ghi ca đích)
+        if (reqShift && !this.isShiftMatch(reqShift, shiftId, extraNote)) {
+          return;
+        }
+
+        const existing = this.state.roster.find((emp) =>
+          (reqEmpId && (Utils.isIdMatch(emp.id, reqEmpId) || Utils.normalizeOpsId(emp.id) === reqEmpId)) ||
+          (reqName && String(emp.name || '').trim().toUpperCase() === reqName.toUpperCase())
+        );
+
+        if (existing) {
+          const curStatus = (existing.status || 'pending').toLowerCase();
+          if (curStatus !== 'confirmed' && curStatus !== 'off' && curStatus !== 'xin off' && curStatus !== 'xin_len_ca') {
+            existing.status = 'xin_len_ca';
+            changed = true;
+          }
+          if (extraNote && (!existing.note || existing.note === 'Chưa sắp lịch')) {
+            existing.note = extraNote;
+            if (!existing.positions) existing.positions = {};
+            existing.positions['NOTE'] = extraNote;
+            changed = true;
+          }
+          existing.fromXinOffSheet = true;
+          extraCount++;
+        } else {
+          // Chưa có trong danh sách ca -> Tự động thêm vào bảng để Admin không bị miss
+          const newEmp = {
+            stt: this.state.roster.length + 1,
+            id: reqEmpId || reqName,
+            name: reqName ? reqName.toUpperCase() : reqEmpId,
+            phone: String(req.phone || '').trim(),
+            identity: 'A-OS',
+            dinhDanh: 'A-OS',
+            status: 'xin_len_ca',
+            checkinTime: '',
+            positions: {
+              'Vị trí cố định': 'Chưa sắp lịch',
+              'SAU GIỜ NGHỈ': 'Chưa sắp lịch',
+              '4h-6h': 'Chưa sắp lịch',
+              'Xuất Tải': 'Chưa sắp lịch',
+              'NOTE': extraNote || 'Xin lên ca (XIN_OFF)'
+            },
+            note: extraNote || 'Xin lên ca (XIN_OFF)',
+            fromXinOffSheet: true
+          };
+          this.state.roster.push(newEmp);
+          changed = true;
+          extraCount++;
+        }
+      } else {
+        // XIN OFF: nếu có ghi ca đích thì phải khớp ca; nếu để trống ca đích thì áp dụng cho ca đang xem
+        if (reqShift && !this.isShiftMatch(reqShift, shiftId, extraNote)) {
+          return;
+        }
+
+        const existing = this.state.roster.find((emp) =>
+          (reqEmpId && (Utils.isIdMatch(emp.id, reqEmpId) || Utils.normalizeOpsId(emp.id) === reqEmpId)) ||
+          (reqName && String(emp.name || '').trim().toUpperCase() === reqName.toUpperCase())
+        );
+
+        if (existing) {
+          const curStatus = (existing.status || 'pending').toLowerCase();
+          if (curStatus !== 'confirmed' && curStatus !== 'off') {
+            existing.status = 'off';
+            changed = true;
+          }
+          if (extraNote && existing.note !== extraNote) {
+            existing.note = extraNote;
+            if (!existing.positions) existing.positions = {};
+            existing.positions['NOTE'] = extraNote;
+            changed = true;
+          }
+          if (req.phone && !existing.phone) {
+            existing.phone = String(req.phone).trim();
+          }
+          existing.fromXinOffSheet = true;
+          offCount++;
+        }
+      }
+    });
+
+    if (changed) {
+      this.recalculateStats();
+      this.saveCachedRoster(shiftId, this.state.roster);
+    }
+
+    return { changed, offCount, extraCount };
+  },
+
   recalculateStats() {
     let total = this.state.roster.length;
     let confirmed = 0;
@@ -278,9 +492,9 @@ const DataManager = {
     let off = 0;
 
     this.state.roster.forEach((emp) => {
-      const st = (emp.status || '').toLowerCase();
+      const st = (emp.status || '').toLowerCase().trim();
       if (st === 'confirmed' || st === 'đã điểm danh') confirmed++;
-      else if (st === 'off' || st === 'xin off') off++;
+      else if (st === 'off' || st === 'xin off' || st === 'xin_off') off++;
       else pending++;
     });
 

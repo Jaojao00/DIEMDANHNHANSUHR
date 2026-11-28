@@ -743,7 +743,8 @@ const EmployeeModule = {
             FirebaseService.recordCheckinRealtime(targetShift, {
               id: cleanEmpId,
               name: empName,
-              status: 'pending',
+              phone: phone,
+              status: 'xin_len_ca',
               note: note ? `Xin lên ca: ${note}` : 'Xin lên ca (A-OS)'
             }).catch((e) => console.warn(e));
           }

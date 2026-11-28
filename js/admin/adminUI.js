@@ -2,6 +2,8 @@
 const AdminUI = {
   currentFilter: 'all',
   searchQuery: '',
+  xinOffPollTimer: null,
+  isSyncingXinOff: false,
 
   init() {
     this.bindEvents();
@@ -75,29 +77,149 @@ const AdminUI = {
       this.handleRealtimeCheckinUpdate(realtimeData);
     });
 
-    // Tải danh sách Roster
+    // Tải danh sách Roster (đã tự động merge sheet XIN_OFF)
     await DataManager.loadRoster(shiftId, date);
     this.updateStatsCards();
     this.renderRosterTable();
     this.renderActivityFeed();
+    this.updateXinOffSyncBadge();
+
+    // Bắt đầu đồng bộ tự động sheet XIN_OFF mỗi 15 giây để không bao giờ bị miss
+    this.startXinOffPolling();
+  },
+
+  startXinOffPolling() {
+    this.stopXinOffPolling();
+    this.xinOffPollTimer = setInterval(() => {
+      const tabPositions = document.getElementById('tabPositions');
+      const adminDashboard = document.getElementById('adminDashboardView');
+      if (
+        !tabPositions ||
+        tabPositions.classList.contains('hidden') ||
+        !adminDashboard ||
+        adminDashboard.classList.contains('hidden')
+      ) {
+        return;
+      }
+      this.syncXinOffRealtime();
+    }, 15000);
+  },
+
+  stopXinOffPolling() {
+    if (this.xinOffPollTimer) {
+      clearInterval(this.xinOffPollTimer);
+      this.xinOffPollTimer = null;
+    }
+  },
+
+  updateXinOffSyncBadge(statusText = null) {
+    const badge = document.getElementById('xinOffSyncIndicator');
+    if (!badge) return;
+    const nowTime = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+    const label = statusText || `XIN_OFF Realtime: ${nowTime}`;
+    badge.innerHTML = `<span class="pulse-live-dot"></span><span>${label}</span>`;
+  },
+
+  async syncXinOffRealtime() {
+    if (this.isSyncingXinOff) return;
+    this.isSyncingXinOff = true;
+    try {
+      const shiftId = DataManager.state.currentShift;
+      const date = DataManager.state.currentDate || Utils.formatDateISO();
+      const reqs = await DataManager.loadXinOffRequests();
+      const result = DataManager.mergeXinOffIntoRoster(shiftId, date, reqs);
+      this.updateXinOffSyncBadge();
+
+      if (result.changed) {
+        this.updateStatsCards();
+        // Không ghi đè DOM khi Admin đang gõ trực tiếp vào ô input vị trí
+        const activeEl = document.activeElement;
+        const isEditingInput = activeEl && activeEl.classList && activeEl.classList.contains('pos-input');
+        if (!isEditingInput) {
+          this.renderRosterTable();
+        }
+        this.renderActivityFeed();
+      }
+    } catch (e) {
+      console.warn('[AdminUI] syncXinOffRealtime error:', e);
+    } finally {
+      this.isSyncingXinOff = false;
+    }
   },
 
   handleRealtimeCheckinUpdate(data) {
     if (!data || !data.employees) return;
-    
-    // Đồng bộ vào State của DataManager
+    let changed = false;
+
+    // Đồng bộ vào State của DataManager theo đúng trạng thái thực tế
     data.employees.forEach((emp) => {
+      if (!emp || !emp.id) return;
+      const empStatus = (emp.status || 'confirmed').toLowerCase().trim();
       const existing = DataManager.state.roster.find((r) => Utils.isIdMatch(r.id, emp.id));
+
       if (existing) {
-        existing.status = 'confirmed';
-        existing.checkinTime = emp.timestamp || Utils.getCurrentVNTime();
+        const curStatus = (existing.status || 'pending').toLowerCase().trim();
+        if (empStatus === 'confirmed') {
+          if (curStatus !== 'confirmed') changed = true;
+          existing.status = 'confirmed';
+          existing.checkinTime = emp.timestamp || Utils.getCurrentVNTime();
+        } else if (empStatus === 'off' || empStatus === 'xin off' || empStatus === 'xin_off') {
+          if (curStatus !== 'confirmed' && curStatus !== 'off') {
+            existing.status = 'off';
+            changed = true;
+          }
+          if (emp.note && existing.note !== emp.note) {
+            existing.note = emp.note;
+            if (!existing.positions) existing.positions = {};
+            existing.positions['NOTE'] = emp.note;
+            changed = true;
+          }
+        } else if (empStatus === 'xin_len_ca' || empStatus === 'xin lên ca') {
+          if (curStatus !== 'confirmed' && curStatus !== 'off' && curStatus !== 'xin_len_ca') {
+            existing.status = 'xin_len_ca';
+            changed = true;
+          }
+          if (emp.note && !existing.note) {
+            existing.note = emp.note;
+            if (!existing.positions) existing.positions = {};
+            existing.positions['NOTE'] = emp.note;
+            changed = true;
+          }
+        }
+      } else if (empStatus === 'xin_len_ca' || empStatus === 'xin lên ca') {
+        // Tự động thêm nhân sự Xin Lên Ca vào danh sách realtime
+        DataManager.state.roster.push({
+          stt: DataManager.state.roster.length + 1,
+          id: Utils.normalizeOpsId(emp.id) || emp.id,
+          name: (emp.name || emp.id).toUpperCase(),
+          phone: emp.phone || '',
+          identity: 'A-OS',
+          dinhDanh: 'A-OS',
+          status: 'xin_len_ca',
+          checkinTime: '',
+          positions: {
+            'Vị trí cố định': 'Chưa sắp lịch',
+            'SAU GIỜ NGHỈ': 'Chưa sắp lịch',
+            '4h-6h': 'Chưa sắp lịch',
+            'Xuất Tải': 'Chưa sắp lịch',
+            'NOTE': emp.note || 'Xin lên ca (A-OS)'
+          },
+          note: emp.note || 'Xin lên ca (A-OS)'
+        });
+        changed = true;
       }
     });
 
-    DataManager.recalculateStats();
-    this.updateStatsCards();
-    this.renderRosterTable();
-    this.renderActivityFeed();
+    if (changed || data.employees.length > 0) {
+      DataManager.recalculateStats();
+      this.updateStatsCards();
+      const activeEl = document.activeElement;
+      const isEditingInput = activeEl && activeEl.classList && activeEl.classList.contains('pos-input');
+      if (!isEditingInput) {
+        this.renderRosterTable();
+      }
+      this.renderActivityFeed();
+    }
   },
 
   updateStatsCards() {
@@ -122,11 +244,22 @@ const AdminUI = {
 
     // Áp dụng bộ lọc trạng thái
     if (this.currentFilter === 'confirmed') {
-      items = items.filter((x) => (x.status || '').toLowerCase() === 'confirmed');
+      items = items.filter((x) => (x.status || '').toLowerCase().trim() === 'confirmed');
     } else if (this.currentFilter === 'pending') {
-      items = items.filter((x) => (x.status || '').toLowerCase() === 'pending');
+      items = items.filter((x) => {
+        const st = (x.status || 'pending').toLowerCase().trim();
+        return st === 'pending' || st === '';
+      });
     } else if (this.currentFilter === 'off') {
-      items = items.filter((x) => (x.status || '').toLowerCase() === 'off');
+      items = items.filter((x) => {
+        const st = (x.status || '').toLowerCase().trim();
+        return st === 'off' || st === 'xin off' || st === 'xin_off';
+      });
+    } else if (this.currentFilter === 'xin_len_ca') {
+      items = items.filter((x) => {
+        const st = (x.status || '').toLowerCase().trim();
+        return st === 'xin_len_ca' || st === 'xin lên ca' || st === 'xin len ca';
+      });
     }
 
     // Áp dụng tìm kiếm
@@ -151,16 +284,22 @@ const AdminUI = {
     }
 
     tbody.innerHTML = items.map((emp, index) => {
-      const status = (emp.status || 'pending').toLowerCase();
+      const status = (emp.status || 'pending').toLowerCase().trim();
       let statusBadge = '';
+      let rowStatusClass = 'roster-row--pending';
+
       if (status === 'confirmed') {
-        statusBadge = `<span class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 cursor-pointer hover:bg-emerald-500/20 transition whitespace-nowrap">Đã điểm danh (${emp.checkinTime || 'OK'})</span>`;
-      } else if (status === 'off' || status === 'xin off') {
-        statusBadge = `<span class="px-2.5 py-1 text-xs font-bold rounded-full bg-red-500/10 text-red-400 border border-red-500/30 cursor-pointer hover:bg-red-500/20 transition whitespace-nowrap">Xin OFF</span>`;
-      } else if (status === 'xin_len_ca' || status === 'xin lên ca') {
-        statusBadge = `<span class="px-2.5 py-1 text-xs font-bold rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 cursor-pointer hover:bg-cyan-500/20 transition whitespace-nowrap">Xin Lên Ca</span>`;
+        rowStatusClass = 'roster-row--confirmed';
+        statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-pointer hover:bg-emerald-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--confirmed"></span>Đã điểm danh (${emp.checkinTime || 'OK'})</span>`;
+      } else if (status === 'off' || status === 'xin off' || status === 'xin_off') {
+        rowStatusClass = 'roster-row--off';
+        statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-red-500/15 text-red-300 border border-red-500/40 cursor-pointer hover:bg-red-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--off"></span>Xin OFF</span>`;
+      } else if (status === 'xin_len_ca' || status === 'xin lên ca' || status === 'xin len ca') {
+        rowStatusClass = 'roster-row--extra';
+        statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 cursor-pointer hover:bg-cyan-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--extra"></span>Xin Lên Ca</span>`;
       } else {
-        statusBadge = `<span class="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 cursor-pointer hover:bg-amber-500/20 transition whitespace-nowrap">Chưa điểm danh</span>`;
+        rowStatusClass = 'roster-row--pending';
+        statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 cursor-pointer hover:bg-amber-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--pending"></span>Chưa điểm danh</span>`;
       }
 
       const pos1 = emp.positions ? (emp.positions['Vị trí cố định'] || emp.positions['Pos1'] || emp.positions['18H-20H'] || '') : '';
@@ -170,7 +309,7 @@ const AdminUI = {
       const noteVal = emp.note || (emp.positions ? (emp.positions['NOTE'] || emp.positions['Ghi Chú'] || '') : '');
 
       return `
-        <tr class="hover:bg-slate-800/50 transition border-b border-slate-800/80 text-sm" data-id="${emp.id}">
+        <tr class="roster-row ${rowStatusClass} text-sm" data-id="${emp.id}">
           <td class="p-3 text-center text-slate-400 font-mono">${index + 1}</td>
           <td class="p-3 font-mono font-bold text-agari-yellow whitespace-nowrap">${emp.id}</td>
           <td class="p-3 font-medium text-white whitespace-nowrap">${emp.name}</td>
