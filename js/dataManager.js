@@ -15,6 +15,12 @@ const DataManager = {
       confirmed: 0,
       pending: 0,
       off: 0
+    },
+    xinOffSummary: {
+      date: '',
+      shiftId: '',
+      offCount: 0,
+      extraCount: 0
     }
   },
 
@@ -304,32 +310,45 @@ const DataManager = {
   },
 
   /**
-   * Chuẩn hóa & so khớp ca làm việc từ sheet XIN_OFF với shiftId đang xem
+   * Chuẩn hóa CA TRỰC về đúng mã ca chuẩn (VD: '22:00-06:00', '18:00-22:00', ...)
+   * Trả về '' nếu trống hoặc không xác định được ca để tránh lấy nhầm ca khác
    */
-  isShiftMatch(reqShift, targetShiftId, fallbackText = '') {
-    const clean = (v) => String(v || '').toLowerCase().replace(/\s+/g, '').replace(/h/g, ':');
-    const target = clean(targetShiftId);
-    const raw = String(reqShift || '').trim();
-    if (!raw) return false;
-    if (raw.toUpperCase() === 'ALL' || raw.toLowerCase().includes('tất cả')) return true;
+  normalizeShiftId(rawShift) {
+    if (!rawShift) return '';
+    const s = String(rawShift).trim();
+    if (!s) return '';
 
-    const reqClean = clean(raw);
-    if (reqClean === target) return true;
-    // Khớp dạng số gọn: 22000600 vs 22:00-06:00 vs 22h-6h
-    const digitsOnly = (v) => String(v || '').replace(/[^0-9]/g, '');
-    const tDigits = digitsOnly(targetShiftId);
-    const rDigits = digitsOnly(raw);
-    if (tDigits && rDigits && (rDigits === tDigits || (tDigits === '22000600' && (rDigits === '226' || rDigits === '2206')) || (tDigits === '18002200' && rDigits === '1822'))) {
-      return true;
-    }
-    // Khớp theo tên ca (Ca Đêm, Ca Tối, Ca Sáng, Ca Chiều)
-    const shiftObj = (CONFIG.SHIFTS || []).find((s) => s.id === targetShiftId);
-    if (shiftObj && shiftObj.name) {
-      const sNameLower = shiftObj.name.toLowerCase();
-      if (raw.toLowerCase().includes(sNameLower)) return true;
-      if (fallbackText && String(fallbackText).toLowerCase().includes(sNameLower)) return true;
-    }
-    return false;
+    const lower = s.toLowerCase();
+    // Khớp chính xác mã ca trong CONFIG.SHIFTS
+    const exact = (CONFIG.SHIFTS || []).find((sh) => sh.id.toLowerCase() === lower);
+    if (exact) return exact.id;
+
+    // Khớp theo khung giờ số gọn (VD: 22h-6h, 22:00 - 06:00, 18h-22h...)
+    const digits = lower.replace(/[^0-9]/g, '');
+    if (digits === '22000600' || digits === '226' || digits === '2206' || digits === '2200600') return '22:00-06:00';
+    if (digits === '18002200' || digits === '1822' || digits === '180022') return '18:00-22:00';
+    if (digits === '06001500' || digits === '615' || digits === '0615') return '06:00-15:00';
+    if (digits === '06001100' || digits === '611' || digits === '0611') return '06:00-11:00';
+    if (digits === '13002200' || digits === '1322') return '13:00-22:00';
+
+    // Khớp theo tên ca rõ ràng
+    if (lower.includes('ca đêm') || lower.includes('ca dem')) return '22:00-06:00';
+    if (lower.includes('ca tối') || lower.includes('ca toi')) return '18:00-22:00';
+    if (lower.includes('os sáng') || lower.includes('os sang')) return '06:00-15:00';
+    if (lower.includes('ca sáng') || lower.includes('ca sang')) return '06:00-11:00';
+    if (lower.includes('ca chiều') || lower.includes('ca chieu')) return '13:00-22:00';
+
+    return '';
+  },
+
+  /**
+   * Kiểm tra chặt chẽ ca làm việc từ sheet XIN_OFF có khớp ĐÚNG ca trực đang xem không
+   */
+  isShiftMatch(reqShift, targetShiftId) {
+    const normReq = this.normalizeShiftId(reqShift);
+    const normTarget = this.normalizeShiftId(targetShiftId);
+    if (!normReq || !normTarget) return false;
+    return normReq === normTarget;
   },
 
   /**
@@ -361,17 +380,29 @@ const DataManager = {
 
   /**
    * Hợp nhất realtime dữ liệu XIN OFF và XIN LÊN CA từ sheet XIN_OFF vào roster hiện tại
-   * Đảm bảo không bao giờ bị miss đơn nghỉ hoặc đơn xin lên ca
+   * ĐIỀU KIỆN CHẶT: Bắt buộc khớp ĐÚNG CA TRỰC và ĐÚNG NGÀY LÀM VIỆC để tránh lấy nhầm
    */
   mergeXinOffIntoRoster(shiftId, date = Utils.formatDateISO(), requests = []) {
-    if (!Array.isArray(requests) || requests.length === 0) {
-      return { changed: false, offCount: 0, extraCount: 0 };
-    }
+    const targetDateISO = this.normalizeRequestDate(date || Utils.formatDateISO());
+    const normTargetShift = this.normalizeShiftId(shiftId) || String(shiftId || '').trim();
+
     if (!Array.isArray(this.state.roster)) {
       this.state.roster = [];
     }
 
-    const targetDateISO = this.normalizeRequestDate(date || Utils.formatDateISO());
+    // Xóa cờ đối chiếu cũ để tránh giữ nhầm dữ liệu khi đổi ca hoặc đổi ngày
+    this.state.roster.forEach((emp) => {
+      emp.hasXinOff = false;
+      emp.hasXinLenCa = false;
+      emp.xinOffReason = '';
+      emp.xinLenCaNote = '';
+    });
+
+    if (!Array.isArray(requests) || requests.length === 0) {
+      this.state.xinOffSummary = { date: targetDateISO, shiftId: normTargetShift, offCount: 0, extraCount: 0 };
+      return { changed: false, offCount: 0, extraCount: 0 };
+    }
+
     let changed = false;
     let offCount = 0;
     let extraCount = 0;
@@ -385,29 +416,34 @@ const DataManager = {
       const reqName = String(req.empName || req.name || '').trim();
       if (!reqEmpId && !reqName) return;
 
+      // ĐIỀU KIỆN 1 (BẮT BUỘC): Phải có NGÀY làm việc và khớp CHÍNH XÁC ngày đang xem
       const reqDateISO = this.normalizeRequestDate(req.date);
-      if (reqDateISO && targetDateISO && reqDateISO !== targetDateISO) {
-        return; // Khác ngày đang xem
+      if (!reqDateISO || !targetDateISO || reqDateISO !== targetDateISO) {
+        return;
+      }
+
+      // ĐIỀU KIỆN 2 (BẮT BUỘC): Phải có CA TRỰC và khớp CHÍNH XÁC ca đang xem
+      const reqShift = String(req.shiftId || req.targetShift || req.shift || '').trim();
+      if (!reqShift || !this.isShiftMatch(reqShift, normTargetShift)) {
+        return;
       }
 
       const rawType = String(req.type || 'XIN OFF').toUpperCase().replace(/_/g, ' ').trim();
       const isXinLenCa = rawType.includes('LÊN') || rawType.includes('LEN') || rawType.includes('THẾ CA') || rawType.includes('THE CA');
-      const reqShift = String(req.shiftId || req.targetShift || req.shift || '').trim();
       const extraNote = [req.reason, req.note].filter(Boolean).join(' - ').trim();
 
+      const existing = this.state.roster.find((emp) =>
+        (reqEmpId && (Utils.isIdMatch(emp.id, reqEmpId) || Utils.normalizeOpsId(emp.id) === reqEmpId)) ||
+        (reqName && String(emp.name || '').trim().toUpperCase() === reqName.toUpperCase())
+      );
+
       if (isXinLenCa) {
-        // Xin Lên Ca: phải khớp ca đang xem (nếu sheet có ghi ca đích)
-        if (reqShift && !this.isShiftMatch(reqShift, shiftId, extraNote)) {
-          return;
-        }
-
-        const existing = this.state.roster.find((emp) =>
-          (reqEmpId && (Utils.isIdMatch(emp.id, reqEmpId) || Utils.normalizeOpsId(emp.id) === reqEmpId)) ||
-          (reqName && String(emp.name || '').trim().toUpperCase() === reqName.toUpperCase())
-        );
-
+        extraCount++;
         if (existing) {
-          const curStatus = (existing.status || 'pending').toLowerCase();
+          existing.hasXinLenCa = true;
+          existing.xinLenCaNote = extraNote;
+          existing.fromXinOffSheet = true;
+          const curStatus = (existing.status || 'pending').toLowerCase().trim();
           if (curStatus !== 'confirmed' && curStatus !== 'off' && curStatus !== 'xin off' && curStatus !== 'xin_len_ca') {
             existing.status = 'xin_len_ca';
             changed = true;
@@ -418,10 +454,8 @@ const DataManager = {
             existing.positions['NOTE'] = extraNote;
             changed = true;
           }
-          existing.fromXinOffSheet = true;
-          extraCount++;
         } else {
-          // Chưa có trong danh sách ca -> Tự động thêm vào bảng để Admin không bị miss
+          // Chưa có trong danh sách ca -> Tự động thêm vào bảng đúng ca & đúng ngày
           const newEmp = {
             stt: this.state.roster.length + 1,
             id: reqEmpId || reqName,
@@ -439,25 +473,21 @@ const DataManager = {
               'NOTE': extraNote || 'Xin lên ca (XIN_OFF)'
             },
             note: extraNote || 'Xin lên ca (XIN_OFF)',
+            hasXinLenCa: true,
+            xinLenCaNote: extraNote,
             fromXinOffSheet: true
           };
           this.state.roster.push(newEmp);
           changed = true;
-          extraCount++;
         }
       } else {
-        // XIN OFF: nếu có ghi ca đích thì phải khớp ca; nếu để trống ca đích thì áp dụng cho ca đang xem
-        if (reqShift && !this.isShiftMatch(reqShift, shiftId, extraNote)) {
-          return;
-        }
-
-        const existing = this.state.roster.find((emp) =>
-          (reqEmpId && (Utils.isIdMatch(emp.id, reqEmpId) || Utils.normalizeOpsId(emp.id) === reqEmpId)) ||
-          (reqName && String(emp.name || '').trim().toUpperCase() === reqName.toUpperCase())
-        );
-
+        // XIN OFF đúng ca & đúng ngày
+        offCount++;
         if (existing) {
-          const curStatus = (existing.status || 'pending').toLowerCase();
+          existing.hasXinOff = true;
+          existing.xinOffReason = extraNote;
+          existing.fromXinOffSheet = true;
+          const curStatus = (existing.status || 'pending').toLowerCase().trim();
           if (curStatus !== 'confirmed' && curStatus !== 'off') {
             existing.status = 'off';
             changed = true;
@@ -471,11 +501,16 @@ const DataManager = {
           if (req.phone && !existing.phone) {
             existing.phone = String(req.phone).trim();
           }
-          existing.fromXinOffSheet = true;
-          offCount++;
         }
       }
     });
+
+    this.state.xinOffSummary = {
+      date: targetDateISO,
+      shiftId: normTargetShift,
+      offCount,
+      extraCount
+    };
 
     if (changed) {
       this.recalculateStats();

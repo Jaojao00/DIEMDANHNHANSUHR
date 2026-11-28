@@ -116,7 +116,17 @@ const AdminUI = {
     const badge = document.getElementById('xinOffSyncIndicator');
     if (!badge) return;
     const nowTime = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-    const label = statusText || `XIN_OFF Realtime: ${nowTime}`;
+    const summary = DataManager.state.xinOffSummary || {};
+    let dateShort = '';
+    if (summary.date && summary.date.includes('-')) {
+      const p = summary.date.split('-');
+      dateShort = `${p[2]}/${p[1]}`;
+    }
+    const ctx = dateShort && summary.shiftId ? ` (${dateShort} • ${summary.shiftId})` : '';
+    const counts = (typeof summary.offCount === 'number' || typeof summary.extraCount === 'number')
+      ? ` • ${summary.offCount || 0} OFF / ${summary.extraCount || 0} Lên Ca`
+      : '';
+    const label = statusText || `XIN_OFF${ctx}${counts} • ${nowTime}`;
     badge.innerHTML = `<span class="pulse-live-dot"></span><span>${label}</span>`;
   },
 
@@ -253,12 +263,12 @@ const AdminUI = {
     } else if (this.currentFilter === 'off') {
       items = items.filter((x) => {
         const st = (x.status || '').toLowerCase().trim();
-        return st === 'off' || st === 'xin off' || st === 'xin_off';
+        return st === 'off' || st === 'xin off' || st === 'xin_off' || x.hasXinOff === true;
       });
     } else if (this.currentFilter === 'xin_len_ca') {
       items = items.filter((x) => {
         const st = (x.status || '').toLowerCase().trim();
-        return st === 'xin_len_ca' || st === 'xin lên ca' || st === 'xin len ca';
+        return st === 'xin_len_ca' || st === 'xin lên ca' || st === 'xin len ca' || x.hasXinLenCa === true;
       });
     }
 
@@ -290,7 +300,13 @@ const AdminUI = {
 
       if (status === 'confirmed') {
         rowStatusClass = 'roster-row--confirmed';
-        statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-pointer hover:bg-emerald-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--confirmed"></span>Đã điểm danh (${emp.checkinTime || 'OK'})</span>`;
+        let extraSubTag = '';
+        if (emp.hasXinOff) {
+          extraSubTag = `<div class="mt-1"><span class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-500/20 text-red-300 border border-red-500/40">🚫 Có đơn Xin OFF</span></div>`;
+        } else if (emp.hasXinLenCa) {
+          extraSubTag = `<div class="mt-1"><span class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">⬆️ Xin Lên Ca</span></div>`;
+        }
+        statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-pointer hover:bg-emerald-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--confirmed"></span>Đã điểm danh (${emp.checkinTime || 'OK'})</span>${extraSubTag}`;
       } else if (status === 'off' || status === 'xin off' || status === 'xin_off') {
         rowStatusClass = 'roster-row--off';
         statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-red-500/15 text-red-300 border border-red-500/40 cursor-pointer hover:bg-red-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--off"></span>Xin OFF</span>`;
