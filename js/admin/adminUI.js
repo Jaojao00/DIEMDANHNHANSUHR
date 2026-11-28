@@ -170,11 +170,15 @@ const AdminUI = {
       if (existing) {
         const curStatus = (existing.status || 'pending').toLowerCase().trim();
         if (empStatus === 'confirmed') {
-          if (curStatus !== 'confirmed') changed = true;
-          existing.status = 'confirmed';
-          existing.checkinTime = emp.timestamp || Utils.getCurrentVNTime();
+          // Không ghi đè thành Đã điểm danh nếu nhân sự đang là Xin OFF hoặc Xin Lên Ca từ sheet XIN_OFF
+          if (!existing.hasXinOff && !existing.hasXinLenCa && curStatus !== 'off' && curStatus !== 'xin_len_ca') {
+            if (curStatus !== 'confirmed') changed = true;
+            existing.status = 'confirmed';
+            existing.checkinTime = emp.timestamp || Utils.getCurrentVNTime();
+          }
         } else if (empStatus === 'off' || empStatus === 'xin off' || empStatus === 'xin_off') {
-          if (curStatus !== 'confirmed' && curStatus !== 'off') {
+          existing.hasXinOff = true;
+          if (curStatus !== 'off') {
             existing.status = 'off';
             changed = true;
           }
@@ -185,7 +189,8 @@ const AdminUI = {
             changed = true;
           }
         } else if (empStatus === 'xin_len_ca' || empStatus === 'xin lên ca') {
-          if (curStatus !== 'confirmed' && curStatus !== 'off' && curStatus !== 'xin_len_ca') {
+          existing.hasXinLenCa = true;
+          if (curStatus !== 'xin_len_ca') {
             existing.status = 'xin_len_ca';
             changed = true;
           }
@@ -298,21 +303,15 @@ const AdminUI = {
       let statusBadge = '';
       let rowStatusClass = 'roster-row--pending';
 
-      if (status === 'confirmed') {
-        rowStatusClass = 'roster-row--confirmed';
-        let extraSubTag = '';
-        if (emp.hasXinOff) {
-          extraSubTag = `<div class="mt-1"><span class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-500/20 text-red-300 border border-red-500/40">🚫 Có đơn Xin OFF</span></div>`;
-        } else if (emp.hasXinLenCa) {
-          extraSubTag = `<div class="mt-1"><span class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">⬆️ Xin Lên Ca</span></div>`;
-        }
-        statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-pointer hover:bg-emerald-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--confirmed"></span>Đã điểm danh (${emp.checkinTime || 'OK'})</span>${extraSubTag}`;
-      } else if (status === 'off' || status === 'xin off' || status === 'xin_off') {
+      if (status === 'off' || status === 'xin off' || status === 'xin_off' || emp.hasXinOff) {
         rowStatusClass = 'roster-row--off';
         statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-red-500/15 text-red-300 border border-red-500/40 cursor-pointer hover:bg-red-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--off"></span>Xin OFF</span>`;
-      } else if (status === 'xin_len_ca' || status === 'xin lên ca' || status === 'xin len ca') {
+      } else if (status === 'xin_len_ca' || status === 'xin lên ca' || status === 'xin len ca' || emp.hasXinLenCa) {
         rowStatusClass = 'roster-row--extra';
         statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 cursor-pointer hover:bg-cyan-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--extra"></span>Xin Lên Ca</span>`;
+      } else if (status === 'confirmed') {
+        rowStatusClass = 'roster-row--confirmed';
+        statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 cursor-pointer hover:bg-emerald-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--confirmed"></span>Đã điểm danh (${emp.checkinTime || 'OK'})</span>`;
       } else {
         rowStatusClass = 'roster-row--pending';
         statusBadge = `<span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 cursor-pointer hover:bg-amber-500/25 transition whitespace-nowrap"><span class="status-pulse-dot status-pulse-dot--pending"></span>Chưa điểm danh</span>`;

@@ -444,7 +444,7 @@ const DataManager = {
           existing.xinLenCaNote = extraNote;
           existing.fromXinOffSheet = true;
           const curStatus = (existing.status || 'pending').toLowerCase().trim();
-          if (curStatus !== 'confirmed' && curStatus !== 'off' && curStatus !== 'xin off' && curStatus !== 'xin_len_ca') {
+          if (curStatus !== 'xin_len_ca') {
             existing.status = 'xin_len_ca';
             changed = true;
           }
@@ -488,7 +488,7 @@ const DataManager = {
           existing.xinOffReason = extraNote;
           existing.fromXinOffSheet = true;
           const curStatus = (existing.status || 'pending').toLowerCase().trim();
-          if (curStatus !== 'confirmed' && curStatus !== 'off') {
+          if (curStatus !== 'off') {
             existing.status = 'off';
             changed = true;
           }
