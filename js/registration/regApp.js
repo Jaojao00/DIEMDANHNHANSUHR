@@ -1,10 +1,12 @@
 // PHÂN HỆ ĐĂNG KÝ LỊCH LÀM VIỆC ĐỊNH KỲ (REG APP)
 const RegApp = {
   currentCycleDays: [],
+  currentStep: 1,
 
   async init() {
     this.generateCycleDays();
     this.bindEvents();
+    this.initWizard();
     this.initLookupSchedule();
     this.setupRealtimeSync();
     this.fetchRemoteConfig();
@@ -125,6 +127,7 @@ const RegApp = {
 
     this.currentCycleDays = days;
     this.renderRegistrationCalendar();
+    this.updateStep3Counts();
   },
 
   renderRegistrationCalendar() {
@@ -145,16 +148,244 @@ const RegApp = {
         </div>
         <div class="flex items-center gap-2">
           <label class="cursor-pointer flex items-center justify-center px-4 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 has-[:checked]:bg-emerald-500 has-[:checked]:text-white has-[:checked]:border-emerald-500 transition">
-            <input type="radio" name="day_${day.date}" value="WORK" checked class="hidden" />
+            <input type="radio" name="day_${day.date}" value="WORK" checked class="hidden" onchange="RegApp.updateStep3Counts()" />
             <span>ĐI LÀM</span>
           </label>
           <label class="cursor-pointer flex items-center justify-center px-4 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 has-[:checked]:bg-red-500 has-[:checked]:text-white has-[:checked]:border-red-500 transition">
-            <input type="radio" name="day_${day.date}" value="OFF" class="hidden" />
+            <input type="radio" name="day_${day.date}" value="OFF" class="hidden" onchange="RegApp.updateStep3Counts()" />
             <span>NGHỈ</span>
           </label>
         </div>
       </div>
     `).join('');
+  },
+
+  initWizard() {
+    const form = document.getElementById('formSubmitRegistration');
+    if (!form) return;
+
+    document.getElementById('btnRegNext1')?.addEventListener('click', () => {
+      if (this.validateStep1()) this.goToStep(2);
+    });
+    document.getElementById('btnRegPrev2')?.addEventListener('click', () => this.goToStep(1));
+    document.getElementById('btnRegNext2')?.addEventListener('click', () => {
+      if (this.validateStep2()) {
+        this.updateStep3Counts();
+        this.goToStep(3);
+      }
+    });
+    document.getElementById('btnRegPrev3')?.addEventListener('click', () => this.goToStep(2));
+    document.getElementById('btnRegNext3')?.addEventListener('click', () => {
+      this.renderConfirmationSummary();
+      this.goToStep(4);
+    });
+    document.getElementById('btnRegPrev4')?.addEventListener('click', () => this.goToStep(3));
+
+    const shiftCards = document.querySelectorAll('.reg-shift-card');
+    const shiftSelect = form.querySelector('select[name="shift"]');
+    const syncShiftCards = (val) => {
+      shiftCards.forEach((card) => {
+        const isActive = card.dataset.shiftValue === val;
+        if (isActive) {
+          card.classList.add('border-agari-red', 'bg-red-50/70', 'ring-2', 'ring-red-200');
+          card.classList.remove('border-slate-200', 'bg-white');
+          card.querySelector('.shift-check-badge')?.classList.remove('hidden');
+        } else {
+          card.classList.remove('border-agari-red', 'bg-red-50/70', 'ring-2', 'ring-red-200');
+          card.classList.add('border-slate-200', 'bg-white');
+          card.querySelector('.shift-check-badge')?.classList.add('hidden');
+        }
+      });
+    };
+
+    shiftCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const val = card.dataset.shiftValue;
+        if (shiftSelect && val) shiftSelect.value = val;
+        syncShiftCards(val);
+      });
+    });
+
+    if (shiftSelect) syncShiftCards(shiftSelect.value);
+
+    document.querySelectorAll('[data-open-modal="modalDangKyLich"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.goToStep(1);
+        if (shiftSelect) syncShiftCards(shiftSelect.value);
+      });
+    });
+
+    this.goToStep(1);
+  },
+
+  goToStep(step) {
+    this.currentStep = step;
+    for (let s = 1; s <= 4; s++) {
+      const pane = document.getElementById(`regStep${s}`);
+      if (pane) {
+        if (s === step) pane.classList.remove('hidden');
+        else pane.classList.add('hidden');
+      }
+
+      const indicator = document.querySelector(`.reg-step-indicator[data-step="${s}"]`);
+      if (indicator) {
+        const circle = indicator.querySelector('.step-circle');
+        const label = indicator.querySelector('.step-label');
+        if (s < step) {
+          if (circle) {
+            circle.className = 'step-circle w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold bg-emerald-500 text-white shadow-sm transition';
+            circle.textContent = '✓';
+          }
+          if (label) label.className = 'step-label text-[11px] font-bold text-emerald-700 mt-1';
+        } else if (s === step) {
+          if (circle) {
+            circle.className = 'step-circle w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold bg-agari-red text-white shadow-md ring-4 ring-red-100 transition';
+            circle.textContent = String(s);
+          }
+          if (label) label.className = 'step-label text-[11px] font-extrabold text-agari-red mt-1';
+        } else {
+          if (circle) {
+            circle.className = 'step-circle w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold bg-slate-200 text-slate-500 transition';
+            circle.textContent = String(s);
+          }
+          if (label) label.className = 'step-label text-[11px] font-semibold text-slate-400 mt-1';
+        }
+      }
+    }
+
+    const modalContent = document.querySelector('#modalDangKyLich .custom-modal-content');
+    if (modalContent) modalContent.scrollTop = 0;
+  },
+
+  validateStep1() {
+    const form = document.getElementById('formSubmitRegistration');
+    if (!form) return false;
+    const empId = (form.empId?.value || '').trim().toUpperCase();
+    const empName = (form.empName?.value || '').trim();
+    const phone = (form.phone?.value || '').trim();
+
+    if (!empId) {
+      Utils.toast('Vui lòng nhập Mã OPS của bạn', 'warning');
+      form.empId?.focus();
+      return false;
+    }
+    const cleanEmpId = Utils.normalizeOpsId(empId);
+    if (!Utils.isValidOpsId(cleanEmpId)) {
+      Utils.showAlert('Mã OPS Không Hợp Lệ', Utils.getOpsIdErrorMessage(empId), 'warning');
+      form.empId?.focus();
+      form.empId?.select();
+      return false;
+    }
+    form.empId.value = cleanEmpId;
+
+    if (!empName) {
+      Utils.toast('Vui lòng nhập đầy đủ Họ và Tên', 'warning');
+      form.empName?.focus();
+      return false;
+    }
+    if (!phone) {
+      Utils.toast('Vui lòng nhập Số điện thoại Zalo', 'warning');
+      form.phone?.focus();
+      return false;
+    }
+    return true;
+  },
+
+  validateStep2() {
+    const form = document.getElementById('formSubmitRegistration');
+    if (!form || !form.shift || !form.shift.value) {
+      Utils.toast('Vui lòng chọn Ca làm việc muốn đăng ký', 'warning');
+      return false;
+    }
+    return true;
+  },
+
+  updateStep3Counts() {
+    const form = document.getElementById('formSubmitRegistration');
+    if (!form) return;
+    let workCount = 0;
+    let offCount = 0;
+    this.currentCycleDays.forEach((day) => {
+      const checked = form.querySelector(`input[name="day_${day.date}"]:checked`);
+      if (checked && checked.value === 'OFF') offCount++;
+      else workCount++;
+    });
+    const elWork = document.getElementById('regStep3WorkCount');
+    const elOff = document.getElementById('regStep3OffCount');
+    if (elWork) elWork.textContent = workCount;
+    if (elOff) elOff.textContent = offCount;
+  },
+
+  renderConfirmationSummary() {
+    const form = document.getElementById('formSubmitRegistration');
+    const box = document.getElementById('regConfirmSummaryBox');
+    if (!form || !box) return;
+
+    const empId = Utils.normalizeOpsId((form.empId?.value || '').trim());
+    const empName = (form.empName?.value || '').trim().toUpperCase();
+    const phone = (form.phone?.value || '').trim();
+    const osGender = form.osGender ? form.osGender.value : 'OS NAM';
+    const shiftSelect = form.shift;
+    const shiftText = shiftSelect?.options[shiftSelect.selectedIndex]?.text || shiftSelect?.value || '';
+
+    const workDays = [];
+    const offDays = [];
+    this.currentCycleDays.forEach((day) => {
+      const selected = form.querySelector(`input[name="day_${day.date}"]:checked`);
+      const choice = selected ? selected.value : 'WORK';
+      if (choice === 'OFF') offDays.push(day);
+      else workDays.push(day);
+    });
+
+    const workBadges = workDays.length > 0
+      ? workDays.map((d) => `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">${d.display}</span>`).join('')
+      : '<span class="text-xs text-slate-400 italic">Không có ngày đi làm</span>';
+
+    const offBadges = offDays.length > 0
+      ? offDays.map((d) => `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold">${d.display}</span>`).join('')
+      : '<span class="text-xs text-slate-400 italic">Không đăng ký ngày nghỉ (Làm đủ kỳ)</span>';
+
+    box.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-[11px] font-extrabold uppercase text-slate-500 tracking-wider">👤 Thông Tin Cá Nhân</div>
+          <div class="text-xs space-y-1.5 text-slate-700">
+            <div class="flex justify-between"><span class="text-slate-500">Mã OPS:</span><strong class="font-mono text-agari-red">${empId}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Họ và Tên:</span><strong class="text-slate-900">${empName}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Số ĐT / Zalo:</span><strong class="font-mono text-slate-900">${phone}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Giới tính OS:</span><strong class="text-slate-900">${osGender}</strong></div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-purple-50/70 border border-purple-200 flex flex-col justify-between">
+          <div class="text-[11px] font-extrabold uppercase text-purple-700 tracking-wider">🕒 Ca Làm Việc Đăng Ký</div>
+          <div class="my-2">
+            <div class="text-base font-extrabold text-purple-950">${shiftText}</div>
+            <div class="text-xs text-purple-700 mt-1">Tổng chu kỳ: <strong>${this.currentCycleDays.length} ngày</strong></div>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-bold">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">✓ Đi làm: ${workDays.length} ngày</span>
+            <span class="px-2.5 py-1 rounded-lg bg-red-100 text-red-800">✕ Xin nghỉ: ${offDays.length} ngày</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-white border border-emerald-200 space-y-2">
+        <div class="text-xs font-extrabold uppercase text-emerald-700 flex items-center justify-between">
+          <span>✅ Ngày Đi Làm (WORK)</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${workDays.length} ngày</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${workBadges}</div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-white border border-red-200 space-y-2">
+        <div class="text-xs font-extrabold uppercase text-red-700 flex items-center justify-between">
+          <span>🚫 Ngày Xin Nghỉ / OFF</span>
+          <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800">${offDays.length} ngày</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${offBadges}</div>
+      </div>
+    `;
   },
 
   bindEvents() {
@@ -236,6 +467,7 @@ const RegApp = {
           'success'
         );
         form.reset();
+        this.goToStep(1);
         window.App?.closeModal('modalDangKyLich');
       } else {
         const errorMsg = (res && (res.error || res.message)) 
