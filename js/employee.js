@@ -1195,6 +1195,28 @@ const EmployeeModule = {
 
     container.classList.remove('hidden');
 
+    // Helper tính giờ từ Check In / Check Out (hỗ trợ ca đêm qua ngày)
+    const calcHoursFromInOut = (cIn, cOut) => {
+      if (!cIn || !cOut) return 0;
+      const toMin = (t) => {
+        const m = String(t).trim().match(/^(\d{1,2}):(\d{2})/);
+        return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+      };
+      const inM = toMin(cIn);
+      const outM = toMin(cOut);
+      if (inM === null || outM === null) return 0;
+      let diff = outM - inM;
+      if (diff <= 0) diff += 24 * 60;
+      return Math.round((diff / 60) * 10) / 10;
+    };
+
+    const parseSal = (r) => {
+      if (typeof r.salary === 'number' && !isNaN(r.salary) && r.salary > 0) return r.salary;
+      const rawSal = r['Tổng chi phí theo ngày'] ?? r['Lương theo ngày công'] ?? r['Thành tiền'] ?? r['Lương'] ?? r.salary ?? r.daySalary ?? 0;
+      const cleanSal = String(rawSal).replace(/\./g, '').replace(/,/g, '').replace(/[^\d-]/g, '');
+      return parseFloat(cleanSal) || 0;
+    };
+
     // Tính tổng
     let totalHours = 0;
     let totalSalary = 0;
@@ -1203,52 +1225,49 @@ const EmployeeModule = {
     const hoursData = [];
 
     records.forEach((r) => {
-      const rawHrs = r.totalHours != null ? r.totalHours : (r["Tổng giờ"] || r["Số giờ"] || r.hours || 0);
-      const hrs = parseFloat(rawHrs) || 0;
-      
-      let sal = 0;
-      if (typeof r.salary === 'number' && !isNaN(r.salary) && r.salary > 0) {
-        sal = r.salary;
-      } else {
-        const rawSal = r.salary || r["Lương theo ngày công"] || r["Thành tiền"] || r.daySalary || 0;
-        const cleanSal = String(rawSal).replace(/\./g, '').replace(/,/g, '.').replace(/[^\d.-]/g, '');
-        sal = parseFloat(cleanSal) || 0;
-      }
+      const cIn = r['Check In'] || r['Giờ check-in'] || r.timeIn || '';
+      const cOut = r['Check Out'] || r['Giờ check-out'] || r.timeOut || '';
+      const rawHrs = (r.totalHours && r.totalHours > 0) ? r.totalHours : (r['Tổng giờ'] || r['Số giờ'] || r.hours || 0);
+      const hrs = parseFloat(rawHrs) || calcHoursFromInOut(cIn, cOut);
+      const sal = parseSal(r);
 
       totalHours += hrs;
       totalSalary += sal;
-      const dateLabel = r.date || r["Ngày chấm công"] || r["Ngày"] || r.workDate || 'Ca';
+      const dateLabel = r.date || r['Ngày chấm công'] || r['Ngày'] || r.workDate || 'Ca';
       labels.push(dateLabel);
       hoursData.push(hrs);
     });
 
     const first = records[0] || {};
-    const empName = first.name || first["Họ Tên"] || first["Họ và Tên"] || 'Cộng Tác Viên';
-    const empCccd = first.cccd || first["CCCD"] || identifier;
-    const empCtv = first.empId || first["Mã CTV \n(nếu có)"] || first["Mã CTV"] || first["Mã NV"] || '';
-    const empDept = first.department || first["Địa điểm"] || first["Khu vực"] || 'Kho Vận SOC';
+    const empName = first['Họ Và Tên'] || first.name || first['Họ Tên'] || first['Họ và Tên'] || 'Cộng Tác Viên';
+    const empCccd = first['CCCD'] || first.cccd || identifier;
+    const empCtv = first['Mã CTV'] || first.empId || first['Mã CTV \n(nếu có)'] || first['Mã NV'] || '';
+    const empDept = [first['Bộ phận'], first['Khu vực'], first['Địa điểm']].filter(Boolean).join(' • ') || first.department || 'Kho Vận SOC';
 
     const rowsHtml = records.map((r, idx) => {
-      const dateVal = r.date || r["Ngày chấm công"] || r["Ngày"] || r.workDate || '-';
-      const timeVal = r.timeInOut || ((r["Giờ check-in"] || r["Giờ vào"] || '') + (r["Giờ check-out"] ? ' - ' + r["Giờ check-out"] : '')) || r.time || '-';
-      const rawHrs = r.totalHours != null ? r.totalHours : (r["Tổng giờ"] || r["Số giờ"] || r.hours || 0);
-      const hrsVal = parseFloat(rawHrs) || 0;
-      
+      const baseDate = r['Ngày chấm công'] || r.date || r['Ngày'] || r.workDate || '-';
+      const weekday = r['Thứ'] || r.weekday || '';
+      const dateVal = weekday ? `${baseDate} (${weekday})` : baseDate;
+      const cIn = String(r['Check In'] || r['Giờ check-in'] || r.timeIn || '').trim();
+      const cOut = String(r['Check Out'] || r['Giờ check-out'] || r.timeOut || '').trim();
+      const timeVal = (cIn || cOut)
+        ? `${cIn.slice(0, 5)}${cOut ? ' - ' + cOut.slice(0, 5) : ''}`
+        : (r.timeInOut || r.time || '-');
+      const rawHrs = (r.totalHours && r.totalHours > 0) ? r.totalHours : (r['Tổng giờ'] || r['Số giờ'] || r.hours || 0);
+      const hrsVal = parseFloat(rawHrs) || calcHoursFromInOut(cIn, cOut);
+
       let isNight = false;
+      const inHourMatch = cIn.match(/^(\d{1,2}):/);
+      const inHour = inHourMatch ? parseInt(inHourMatch[1], 10) : -1;
       if (r.shiftType === 'Đêm' || r.shiftType === 'Ca Đêm') {
         isNight = true;
-      } else if (r["Night Shift"] && r["Night Shift"] !== '-' && parseFloat(r["Night Shift"]) > 0) {
+      } else if (inHour >= 21 || (inHour >= 0 && inHour <= 4)) {
+        isNight = true;
+      } else if (r['Night Shift'] && r['Night Shift'] !== '-' && parseFloat(r['Night Shift']) > 0) {
         isNight = true;
       }
-      
-      let sal = 0;
-      if (typeof r.salary === 'number' && !isNaN(r.salary) && r.salary > 0) {
-        sal = r.salary;
-      } else {
-        const rawSal = r.salary || r["Lương theo ngày công"] || r["Thành tiền"] || r.daySalary || 0;
-        const cleanSal = String(rawSal).replace(/\./g, '').replace(/,/g, '.').replace(/[^\d.-]/g, '');
-        sal = parseFloat(cleanSal) || 0;
-      }
+
+      const sal = parseSal(r);
 
       return `
         <tr class="hover:bg-slate-50 transition border-b border-slate-100 text-sm">

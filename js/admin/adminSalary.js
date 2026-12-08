@@ -49,12 +49,95 @@ const AdminSalary = {
     }
   },
 
+  /**
+   * Tính số giờ làm việc từ Check In -> Check Out (hỗ trợ ca qua đêm như 22:00:00 -> 06:00:00)
+   */
+  calcHoursFromCheckInOut(checkIn, checkOut) {
+    if (!checkIn || !checkOut) return 0;
+    const parseMins = (t) => {
+      const m = String(t).trim().match(/^(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    };
+    const inM = parseMins(checkIn);
+    const outM = parseMins(checkOut);
+    if (inM === null || outM === null) return 0;
+    let diff = outM - inM;
+    if (diff <= 0) diff += 24 * 60;
+    return Math.round((diff / 60) * 10) / 10;
+  },
+
+  /**
+   * Chuẩn hóa từng dòng từ sheet BangLuong (hỗ trợ chuẩn 12 cột mới & tương thích ngược cột cũ)
+   * Cột mới: CCCD, Mã CTV, Họ Và Tên, Bộ phận, Khu vực, Địa điểm, Chi phí, Ngày chấm công, Thứ, Check In, Check Out, Tổng chi phí theo ngày
+   */
+  normalizeSalaryRow(raw) {
+    const r = raw || {};
+    const cccd = String(r['CCCD'] || r.cccd || '').trim();
+    const empId = String(r['Mã CTV'] || r['Mã CTV \n(nếu có)'] || r['Mã NV'] || r.empId || '').trim();
+    const name = String(r['Họ Và Tên'] || r['Họ và Tên'] || r['Họ Tên'] || r.name || '').trim();
+    const department = String(r['Bộ phận'] || r.department || '').trim();
+    const region = String(r['Khu vực'] || r.region || '').trim();
+    const location = String(r['Địa điểm'] || r.location || '').trim();
+    const areaDisplay = [department, region, location].filter(Boolean).join(' • ') || r.area || 'SW SOC';
+    const costType = String(r['Chi phí'] || r.costType || 'Tiền lương').trim();
+    const date = String(r['Ngày chấm công'] || r['Ngày'] || r.date || r.workDate || '').trim();
+    const weekday = String(r['Thứ'] || r.weekday || '').trim();
+    const checkIn = String(r['Check In'] || r['Giờ check-in'] || r.timeIn || '').trim();
+    const checkOut = String(r['Check Out'] || r['Giờ check-out'] || r.timeOut || '').trim();
+    const timeInOut = (checkIn || checkOut)
+      ? `${checkIn.slice(0, 5)}${checkOut ? ' - ' + checkOut.slice(0, 5) : ''}`
+      : (r.timeInOut || '-');
+
+    const rawHrs = r['Tổng giờ'] || r['Số giờ'] || r.totalHours || r.hours;
+    const totalHours = (rawHrs !== undefined && rawHrs !== '' && !isNaN(parseFloat(rawHrs)))
+      ? parseFloat(rawHrs)
+      : this.calcHoursFromCheckInOut(checkIn, checkOut);
+
+    // Tự động nhận diện Ca Đêm từ Check In (21h-04h) hoặc cột Night Shift cũ
+    let shiftType = r.shiftType || '';
+    if (!shiftType) {
+      const inHourMatch = checkIn.match(/^(\d{1,2}):/);
+      const inHour = inHourMatch ? parseInt(inHourMatch[1], 10) : -1;
+      if ((inHour >= 21 || (inHour >= 0 && inHour <= 4)) || (r['Night Shift'] && r['Night Shift'] !== '-' && parseFloat(r['Night Shift']) > 0)) {
+        shiftType = 'Đêm';
+      } else {
+        shiftType = 'Ngày';
+      }
+    }
+
+    const rawSal = r['Tổng chi phí theo ngày'] ?? r['Lương theo ngày công'] ?? r['Thành tiền'] ?? r['Lương'] ?? r.salary ?? r.daySalary ?? 0;
+    const cleanSal = String(rawSal).replace(/\./g, '').replace(/,/g, '').replace(/[^\d-]/g, '');
+    const salary = parseFloat(cleanSal) || 0;
+
+    return {
+      ...r,
+      cccd,
+      empId,
+      name,
+      department,
+      region,
+      location,
+      area: areaDisplay,
+      costType,
+      date,
+      weekday,
+      checkIn,
+      checkOut,
+      timeInOut,
+      totalHours,
+      shiftType,
+      salary,
+      daySalary: salary
+    };
+  },
+
   async loadSalaryData(forceRefresh = false) {
     const tbody = document.getElementById('adminSalaryTableBody');
     if (tbody) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="8" class="p-8 text-center text-slate-400">
+          <td colspan="9" class="p-8 text-center text-slate-400">
             <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-agari-red mb-2"></div>
             <div>Đang tải dữ liệu bảng lương từ Google Sheets (BangLuong)...</div>
           </td>
@@ -67,19 +150,22 @@ const AdminSalary = {
         month: this.selectedMonth
       });
 
-      if (res && res.success && Array.isArray(res.data)) {
-        this.allSalaries = res.data;
-        DataManager.saveCachedSalaries(res.data);
+      const rawList = (res && res.success)
+        ? (Array.isArray(res.salaries) ? res.salaries : (Array.isArray(res.data) ? res.data : null))
+        : null;
+
+      if (rawList) {
+        this.allSalaries = rawList.map((row) => this.normalizeSalaryRow(row));
+        DataManager.saveCachedSalaries(this.allSalaries);
       } else {
-        // Khởi tạo dữ liệu mẫu phong phú nếu chưa có trên Sheets
-        this.allSalaries = this.generateSampleSalaries();
+        this.allSalaries = this.generateSampleSalaries().map((row) => this.normalizeSalaryRow(row));
         DataManager.saveCachedSalaries(this.allSalaries);
       }
 
       this.applyFilters();
     } catch (err) {
       console.warn('Lỗi tải bảng lương:', err);
-      this.allSalaries = this.generateSampleSalaries();
+      this.allSalaries = this.generateSampleSalaries().map((row) => this.normalizeSalaryRow(row));
       this.applyFilters();
     }
   },
@@ -137,7 +223,7 @@ const AdminSalary = {
     if (this.filteredSalaries.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="8" class="p-8 text-center text-slate-400">
+          <td colspan="9" class="p-8 text-center text-slate-400">
             Không có dữ liệu bảng lương trong kỳ hoặc bộ lọc đã chọn.
           </td>
         </tr>
@@ -146,21 +232,26 @@ const AdminSalary = {
     }
 
     tbody.innerHTML = this.filteredSalaries.map((item, index) => {
-      const isNight = item.shiftType === 'Đêm' || (item.shift || '').includes('22:00');
+      const isNight = item.shiftType === 'Đêm' || (item.checkIn || '').startsWith('22:');
+      const dateDisplay = item.weekday ? `${item.date} (${item.weekday})` : (item.date || '-');
       return `
         <tr class="hover:bg-slate-800/50 transition border-b border-slate-800/80 text-sm">
           <td class="p-3 text-center text-slate-400 font-mono">${index + 1}</td>
-          <td class="p-3 font-medium text-slate-300">${item.date || item.workDate}</td>
-          <td class="p-3 font-mono text-agari-yellow font-bold">${item.cccd || item.empId}</td>
-          <td class="p-3 font-bold text-white">${item.name}</td>
-          <td class="p-3 text-slate-400 text-xs">${item.area || item.location || 'Kho SOC South'}</td>
-          <td class="p-3 text-center font-mono text-slate-300">${item.totalHours || item.hours || 8}h</td>
+          <td class="p-3 font-medium text-slate-300 whitespace-nowrap">${dateDisplay}</td>
+          <td class="p-3">
+            <div class="font-mono text-agari-yellow font-bold text-xs">${item.empId || '-'}</div>
+            <div class="font-mono text-slate-400 text-[11px]">${item.cccd || '-'}</div>
+          </td>
+          <td class="p-3 font-bold text-white whitespace-nowrap">${item.name || '-'}</td>
+          <td class="p-3 text-slate-300 text-xs whitespace-nowrap">${item.area || 'WH • Vĩnh Long • SW SOC'}</td>
+          <td class="p-3 text-center font-mono text-slate-300 text-xs whitespace-nowrap">${item.timeInOut || '-'}</td>
+          <td class="p-3 text-center font-mono text-slate-200 font-bold">${item.totalHours || 0}h</td>
           <td class="p-3 text-center">
             <span class="px-2 py-0.5 text-xs rounded font-medium ${isNight ? 'bg-indigo-900/60 text-indigo-300 border border-indigo-700/50' : 'bg-amber-900/40 text-amber-300 border border-amber-700/50'}">
               ${isNight ? 'Ca Đêm' : 'Ca Ngày'}
             </span>
           </td>
-          <td class="p-3 text-right font-mono font-bold text-emerald-400">
+          <td class="p-3 text-right font-mono font-bold text-emerald-400 whitespace-nowrap">
             ${Utils.formatCurrency(item.salary || item.daySalary || 0)}
           </td>
         </tr>
@@ -169,7 +260,7 @@ const AdminSalary = {
   },
 
   /**
-   * Xuất file CSV / Excel có Unicode BOM (\uFEFF)
+   * Xuất file CSV / Excel có Unicode BOM (\uFEFF) khớp chuẩn 12 cột mới
    */
   exportSalaryExcel() {
     if (!this.filteredSalaries.length) {
@@ -177,19 +268,22 @@ const AdminSalary = {
       return;
     }
 
-    const exportRows = this.filteredSalaries.map((s, idx) => ({
-      'STT': idx + 1,
-      'Ngày chấm công': s.date || s.workDate,
-      'Số CCCD': `="${s.cccd || ''}"`, // Giữ nguyên số 0 đầu trong Excel
+    const exportRows = this.filteredSalaries.map((s) => ({
+      'CCCD': `="${s.cccd || ''}"`,
       'Mã CTV': s.empId || '',
-      'Họ và Tên': s.name || '',
-      'Khu vực / Địa điểm': s.area || s.location || 'Kho SOC South',
-      'Tổng giờ': s.totalHours || s.hours || 0,
-      'Loại Ca': s.shiftType || 'Ngày',
-      'Lương Ngày (VNĐ)': s.salary || s.daySalary || 0
+      'Họ Và Tên': s.name || '',
+      'Bộ phận': s.department || 'WH',
+      'Khu vực': s.region || '',
+      'Địa điểm': s.location || '',
+      'Chi phí': s.costType || 'Tiền lương',
+      'Ngày chấm công': s.date || '',
+      'Thứ': s.weekday || '',
+      'Check In': s.checkIn || '',
+      'Check Out': s.checkOut || '',
+      'Tổng chi phí theo ngày': s.salary || 0
     }));
 
-    const filename = `Bang_Luong_Agari_HR_${this.selectedMonth}.csv`;
+    const filename = `Bang_Luong_Agari_HR_${this.selectedMonth || 'ALL'}.csv`;
     Utils.exportToCsv(filename, exportRows);
     Utils.toast(`Đã xuất thành công: ${filename}`, 'success');
   },
