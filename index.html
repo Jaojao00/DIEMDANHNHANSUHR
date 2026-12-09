@@ -66,7 +66,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=v110" />
+  <link rel="stylesheet" href="./css/style.css?v=v111" />
 </head>
 <body class="bg-[#FAFAFA] text-slate-900 font-sans antialiased selection:bg-red-500 selection:text-white">
 
@@ -77,7 +77,7 @@
     <!-- Header -->
     <header class="bg-gradient-to-r from-[#D90012] to-[#FF2A3A] text-white shadow-lg sticky top-0 z-30">
       <div class="container-breakout py-3.5 flex items-center justify-between">
-        <div class="flex items-center gap-3">
+        <div id="brandLogoTrigger" class="flex items-center gap-3 select-none">
           <img src="./assets/mid-logobg.webp" alt="Tài Nguyễn HR Logo" class="w-11 h-11 rounded-full object-cover shadow-lg border-2 border-amber-300/70 bg-black flex-shrink-0" />
           <div>
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
@@ -96,12 +96,6 @@
             <span>📢</span>
             <span class="hidden sm:inline">Thông Báo & Bình Chọn</span>
             <span id="headerAnnouncementsBadge" class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-400 rounded-full border-2 border-[#D90012] hidden animate-pulse"></span>
-          </button>
-
-          <!-- Chuyển sang Cổng Quản Trị -->
-          <button id="btnSwitchToAdmin" class="px-3 py-1.5 rounded-lg bg-slate-900/40 hover:bg-slate-900/70 border border-white/20 text-xs font-semibold backdrop-blur transition flex items-center gap-1.5">
-            <span>🛡️</span>
-            <span class="hidden sm:inline">Quản Trị Viên</span>
           </button>
         </div>
       </div>
@@ -528,7 +522,7 @@
         <form id="formAdminLogin" onsubmit="event.preventDefault(); if (window.AdminCore) AdminCore.handleLogin(event);" class="space-y-4">
           <div>
             <label class="block text-xs font-bold text-slate-400 mb-1">Email Quản Trị:</label>
-            <input type="email" name="email" value="tainguyenhr.dev@gmail.com" required
+            <input type="email" name="email" value="" placeholder="Nhập email quản trị..." autocomplete="off" required
                    class="w-full bg-[#080D1A] border border-[#1E293B] rounded-xl p-3 text-sm text-white focus:outline-none focus:border-agari-red font-mono" />
           </div>
           <div>
@@ -2150,22 +2144,22 @@
   </div>
 
   <!-- Javascript Modules (Tuân thủ cấu trúc & Cache-Busting Versioning v92) -->
-  <script src="./js/config.js?v=v110"></script>
-  <script src="./js/utils.js?v=v110"></script>
-  <script src="./js/firebaseInit.js?v=v110"></script>
-  <script src="./js/dataManager.js?v=v110"></script>
-  <script src="./js/employee.js?v=v110"></script>
-  <script src="./js/admin/adminCore.js?v=v110"></script>
-  <script src="./js/admin/adminUI.js?v=v110"></script>
-  <script src="./js/admin/adminSalary.js?v=v110"></script>
-  <script src="./js/admin/adminBooking.js?v=v110"></script>
-  <script src="./js/admin/adminRequests.js?v=v110"></script>
-  <script src="./js/admin/adminRegistration.js?v=v110"></script>
-  <script src="./js/admin/adminManager.js?v=v110"></script>
-  <script src="./js/registration/regAPI.js?v=v110"></script>
-  <script src="./js/registration/regApp.js?v=v110"></script>
-    <script src="./js/announcements.js?v=v110"></script>
-  <script src="./js/admin/adminAnnouncements.js?v=v110"></script>
-  <script src="./js/app.js?v=v110"></script>
+  <script src="./js/config.js?v=v111"></script>
+  <script src="./js/utils.js?v=v111"></script>
+  <script src="./js/firebaseInit.js?v=v111"></script>
+  <script src="./js/dataManager.js?v=v111"></script>
+  <script src="./js/employee.js?v=v111"></script>
+  <script src="./js/admin/adminCore.js?v=v111"></script>
+  <script src="./js/admin/adminUI.js?v=v111"></script>
+  <script src="./js/admin/adminSalary.js?v=v111"></script>
+  <script src="./js/admin/adminBooking.js?v=v111"></script>
+  <script src="./js/admin/adminRequests.js?v=v111"></script>
+  <script src="./js/admin/adminRegistration.js?v=v111"></script>
+  <script src="./js/admin/adminManager.js?v=v111"></script>
+  <script src="./js/registration/regAPI.js?v=v111"></script>
+  <script src="./js/registration/regApp.js?v=v111"></script>
+    <script src="./js/announcements.js?v=v111"></script>
+  <script src="./js/admin/adminAnnouncements.js?v=v111"></script>
+  <script src="./js/app.js?v=v111"></script>
 </body>
 </html>

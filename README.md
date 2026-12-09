@@ -72,7 +72,7 @@ web điểm danh/
 - **Yêu Cầu Sửa Lịch (Change Request):** Tạo mã định danh `CR_...` gửi lên hệ thống chờ Admin phê duyệt.
 
 ### B. Bảng Điều Khiển Quản Trị (Admin Dashboard)
-- **Bảo Mật:** Đăng nhập phân quyền với email `tainguyenhr.dev@gmail.com` hoặc `ptbt472@gmail.com`. Phiên đăng nhập 60 phút lưu tại `localStorage` với key `agr_admin_token`.
+- **Bảo Mật:** Đăng nhập phân quyền xác thực trực tiếp qua Google Apps Script (`ScriptProperties`). Phiên đăng nhập 60 phút lưu tại `localStorage` với key `agr_admin_token`.
 - **Tab 1 - Vị Trí Làm Việc:** Thống kê tổng quan (Tổng NV, Đã điểm danh, Chưa điểm danh, Xin OFF), Live Activity Feed cập nhật theo giây, chỉnh sửa inline vị trí xoay ca và bấm "Lưu Lịch & Vị Trí", công cụ Thêm CTV đột xuất & Off hàng loạt.
 - **Tab 2 - Lịch Làm Việc:** Quản lý danh sách đăng ký theo chu kỳ, duyệt hoặc từ chối các yêu cầu `CR_`, cấu hình ngày mở/đóng cổng, nút đồng bộ cưỡng bức Roster hôm nay.
 - **Tab 3 - Booking SOC South:** Bộ lọc nâng cao theo ngày, ca và Total Request, tích chọn và copy nhanh báo cáo định dạng chuẩn gửi Zalo/Telegram.

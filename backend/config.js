@@ -6,12 +6,14 @@ var CONFIG = {
 };
 
 function setupInitialAdminConfig() {
+  // BẢO MẬT: Không lưu mật khẩu thật trong mã nguồn GitHub.
+  // Để đổi mật khẩu Admin, mở Apps Script -> Project Settings -> Script Properties -> sửa key ADMIN_CREDS
+  // định dạng JSON: {"email_admin@domain.com": "MatKhauManhMoi"}
+  // Sau đó chạy hàm revokeAllAdminTokens() để đăng xuất toàn bộ thiết bị cũ.
   var scriptProperties = PropertiesService.getScriptProperties();
-  var admins = {
-    "tainguyenhr.dev@gmail.com": "016850@admin",
-    "ptbt472@gmail.com": "Tran90111@admin1"
-  };
-  scriptProperties.setProperty("ADMIN_CREDS", JSON.stringify(admins));
+  if (!scriptProperties.getProperty("ADMIN_CREDS")) {
+    throw new Error("Vui lòng cấu hình ADMIN_CREDS trực tiếp trong Script Properties của Apps Script.");
+  }
 }
 
 function getConfigSheet() {

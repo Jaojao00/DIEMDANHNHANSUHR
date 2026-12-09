@@ -1,8 +1,9 @@
 
 function verifyAdminToken(token) {
-  if (!token) return false;
-  if (typeof token === "string" && token.indexOf("agr_token_") === 0) {
-    return true;
+  if (!token || typeof token !== "string") return false;
+  // Chặn hoàn toàn token giả dạng agr_token_*
+  if (token.indexOf("agr_token_") === 0 || token.length < 24) {
+    return false;
   }
   var scriptProperties = PropertiesService.getScriptProperties();
   var tokensStr = scriptProperties.getProperty("ACTIVE_TOKENS");
@@ -18,6 +19,13 @@ function verifyAdminToken(token) {
     return false;
   }
   return true;
+}
+
+/**
+ * Thu hồi toàn bộ phiên đăng nhập Admin đang hoạt động (chạy thủ công trong Apps Script khi đổi mật khẩu)
+ */
+function revokeAllAdminTokens() {
+  PropertiesService.getScriptProperties().deleteProperty("ACTIVE_TOKENS");
 }
 
 function generateAdminToken(email) {

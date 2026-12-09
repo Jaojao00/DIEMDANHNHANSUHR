@@ -38,10 +38,40 @@ const App = {
     // Khởi tạo popup thông báo chào mừng & giới thiệu hệ thống mới
     this.initWelcomeNotice();
 
+    // Kiểm tra lối vào Quản Trị Viên bí mật qua URL (?portal=qt-agari hoặc #qt-agari)
+    this.checkSecretAdminEntry();
+
     // Tải dữ liệu ban đầu cho ca mặc định
     DataManager.loadRoster(CONFIG.SHIFTS[0].id);
 
     console.log(`[Agari HR] Ứng dụng đã khởi chạy thành công phiên bản ${CONFIG.VERSION}`);
+  },
+
+  /**
+   * Mở cổng Quản Trị Viên (chỉ kích hoạt qua lối vào bí mật)
+   */
+  openAdminPortal() {
+    this.closeModal('modalWelcomeNotice');
+    document.getElementById('viewEmployeePortal')?.classList.add('hidden');
+    document.getElementById('viewAdminPortal')?.classList.remove('hidden');
+    if (window.AdminCore) {
+      AdminCore.checkSession();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  /**
+   * Kiểm tra tham số URL bí mật (?portal=qt-agari hoặc #qt-agari)
+   */
+  checkSecretAdminEntry() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hash = (window.location.hash || '').toLowerCase();
+      if (params.get('portal') === 'qt-agari' || hash === '#qt-agari') {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        this.openAdminPortal();
+      }
+    } catch (e) {}
   },
 
   /**
@@ -186,18 +216,8 @@ const App = {
       }
     });
 
-    // Chuyển đổi giữa Chế độ Nhân viên và Admin Portal
-    const btnSwitchToAdmin = document.getElementById('btnSwitchToAdmin');
+    // Chuyển đổi giữa Chế độ Nhân viên và Admin Portal (Nút công khai đã bị ẩn hoàn toàn)
     const btnSwitchToEmployee = document.getElementById('btnSwitchToEmployee');
-
-    if (btnSwitchToAdmin) {
-      btnSwitchToAdmin.addEventListener('click', () => {
-        document.getElementById('viewEmployeePortal')?.classList.add('hidden');
-        document.getElementById('viewAdminPortal')?.classList.remove('hidden');
-        AdminCore.checkSession();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-    }
 
     if (btnSwitchToEmployee) {
       btnSwitchToEmployee.addEventListener('click', () => {
@@ -206,6 +226,34 @@ const App = {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     }
+
+    // Lối vào bí mật 1: Nhấn 5 lần liên tiếp vào Logo AGARI HR trong 2.5 giây
+    const brandLogoTrigger = document.getElementById('brandLogoTrigger');
+    if (brandLogoTrigger) {
+      let tapCount = 0;
+      let tapTimer = null;
+      brandLogoTrigger.addEventListener('click', () => {
+        tapCount += 1;
+        if (tapTimer) clearTimeout(tapTimer);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          this.openAdminPortal();
+        } else {
+          tapTimer = setTimeout(() => { tapCount = 0; }, 2500);
+        }
+      });
+    }
+
+    // Lối vào bí mật 2 (PC): Tổ hợp phím Ctrl + Shift + L
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) {
+        e.preventDefault();
+        this.openAdminPortal();
+      }
+    });
+
+    // Lắng nghe hash change (#qt-agari)
+    window.addEventListener('hashchange', () => this.checkSecretAdminEntry());
   },
 
   openModal(modalId) {

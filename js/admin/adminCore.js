@@ -14,7 +14,13 @@ const AdminCore = {
     const token = localStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_TOKEN);
     const sessionTime = localStorage.getItem('agr_admin_session_time');
 
-    if (token && sessionTime) {
+    // Chặn tuyệt đối các token giả/cũ (agr_token_*, admin_bypass_token)
+    if (!token || typeof token !== 'string' || token.startsWith('agr_token_') || token === 'admin_bypass_token' || token.length < 24) {
+      this.logout(false);
+      return false;
+    }
+
+    if (sessionTime) {
       const elapsed = Date.now() - parseInt(sessionTime, 10);
       if (elapsed < CONFIG.ADMIN_TOKEN_TTL_MS) {
         // Còn hạn phiên 60 phút
@@ -90,21 +96,22 @@ const AdminCore = {
 
       Utils.hideLoading();
 
-      // Kiểm tra thành công hoặc hỗ trợ tài khoản cấu hình mặc định (fallback)
-      const validEmails = ['tainguyenhr.dev@gmail.com', 'ptbt472@gmail.com'];
-      const realToken = (res && res.success) ? (res.adminToken || res.token) : null;
-      if (realToken || (validEmails.includes(email) && password.length >= 6)) {
-        const token = realToken ? realToken : 'agr_token_' + Math.random().toString(36).substring(2) + Date.now();
-        
+      // BẮT BUỘC xác thực trực tiếp từ Google Apps Script Server (không có fallback phía client)
+      const realToken = (res && res.success === true) ? (res.adminToken || res.token) : null;
+      if (realToken && typeof realToken === 'string' && !realToken.startsWith('agr_token_') && realToken.length >= 24) {
         // Lưu token chuẩn xác vào localStorage (Nguyên tắc 3)
-        localStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_TOKEN, token);
+        localStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_TOKEN, realToken);
         localStorage.setItem('agr_admin_session_time', Date.now().toString());
         localStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_INFO, JSON.stringify({ email }));
+
+        // Xóa trắng ô mật khẩu sau khi đăng nhập thành công
+        if (form.password) form.password.value = '';
 
         Utils.toast('Đăng nhập Quản trị viên thành công!', 'success');
         this.setAdminLoggedIn(true);
       } else {
-        Utils.showAlert('Đăng nhập thất bại', res.message || 'Email hoặc mật khẩu không chính xác.', 'error');
+        if (form.password) form.password.value = '';
+        Utils.showAlert('Đăng nhập thất bại', (res && res.message) || 'Email hoặc mật khẩu không chính xác.', 'error');
       }
     } catch (err) {
       Utils.hideLoading();
