@@ -67,7 +67,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=v114" />
+  <link rel="stylesheet" href="./css/style.css?v=v115" />
 </head>
 <body class="bg-[#FAFAFA] text-slate-900 font-sans antialiased selection:bg-red-500 selection:text-white">
 
@@ -466,8 +466,8 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Cài Đặt Khung Giờ & Cấu Hình Đăng Ký (Ảnh 2) -->
-          <button id="btnOpenSettingsModal" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition flex items-center gap-1.5 border border-slate-700" title="Cài Đặt Khung Giờ & Cấu Hình Đăng Ký">
+          <!-- Cài Đặt Khung Giờ & Cấu Hình Đăng Ký -->
+          <button id="btnOpenSettingsModal" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition flex items-center gap-1.5 border border-slate-700" title="Cài Đặt Khung Giờ & Cấu Hình Đăng Ký">
             <span>⚙️</span>
             <span class="hidden sm:inline">Cài Đặt</span>
           </button>
@@ -477,14 +477,14 @@
             <span>Về Cổng NV</span>
           </button>
           <!-- Nút Đăng Xuất Admin -->
-          <button id="btnAdminLogout" class="px-3 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-800 text-xs font-semibold text-red-200 transition">
+          <button id="btnAdminLogout" class="hidden px-3 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-800 text-xs font-semibold text-red-200 transition">
             Đăng xuất
           </button>
         </div>
       </div>
 
-      <!-- Navigation Tabs: [ Vị Trí Làm Việc ] [ Lịch Làm Việc ] [ Booking ] [ Bảng Lương ] -->
-      <div class="admin-container pt-2 overflow-x-auto">
+      <!-- Navigation Tabs (Chỉ hiển thị sau khi xác thực Firebase Auth thành công) -->
+      <div id="adminNavTabsWrapper" class="hidden admin-container pt-2 overflow-x-auto">
         <nav class="flex items-center gap-2 border-t border-slate-800/80 pt-2 pb-2">
           <button data-tab="tabPositions" class="admin-nav-tab px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-agari-red text-white shadow-md">
             <span>📍</span>
@@ -2151,22 +2151,22 @@
   </div>
 
   <!-- Javascript Modules (Tuân thủ cấu trúc & Cache-Busting Versioning v92) -->
-  <script src="./js/config.js?v=v114"></script>
-  <script src="./js/utils.js?v=v114"></script>
-  <script src="./js/firebaseInit.js?v=v114"></script>
-  <script src="./js/dataManager.js?v=v114"></script>
-  <script src="./js/employee.js?v=v114"></script>
-  <script src="./js/admin/adminCore.js?v=v114"></script>
-  <script src="./js/admin/adminUI.js?v=v114"></script>
-  <script src="./js/admin/adminSalary.js?v=v114"></script>
-  <script src="./js/admin/adminBooking.js?v=v114"></script>
-  <script src="./js/admin/adminRequests.js?v=v114"></script>
-  <script src="./js/admin/adminRegistration.js?v=v114"></script>
-  <script src="./js/admin/adminManager.js?v=v114"></script>
-  <script src="./js/registration/regAPI.js?v=v114"></script>
-  <script src="./js/registration/regApp.js?v=v114"></script>
-    <script src="./js/announcements.js?v=v114"></script>
-  <script src="./js/admin/adminAnnouncements.js?v=v114"></script>
-  <script src="./js/app.js?v=v114"></script>
+  <script src="./js/config.js?v=v115"></script>
+  <script src="./js/utils.js?v=v115"></script>
+  <script src="./js/firebaseInit.js?v=v115"></script>
+  <script src="./js/dataManager.js?v=v115"></script>
+  <script src="./js/employee.js?v=v115"></script>
+  <script src="./js/admin/adminCore.js?v=v115"></script>
+  <script src="./js/admin/adminUI.js?v=v115"></script>
+  <script src="./js/admin/adminSalary.js?v=v115"></script>
+  <script src="./js/admin/adminBooking.js?v=v115"></script>
+  <script src="./js/admin/adminRequests.js?v=v115"></script>
+  <script src="./js/admin/adminRegistration.js?v=v115"></script>
+  <script src="./js/admin/adminManager.js?v=v115"></script>
+  <script src="./js/registration/regAPI.js?v=v115"></script>
+  <script src="./js/registration/regApp.js?v=v115"></script>
+    <script src="./js/announcements.js?v=v115"></script>
+  <script src="./js/admin/adminAnnouncements.js?v=v115"></script>
+  <script src="./js/app.js?v=v115"></script>
 </body>
 </html>

@@ -1,0 +1,9 @@
+# Ngăn Vercel deploy mã nguồn backend, cấu hình nội bộ và tài liệu ra công khai
+backend/
+scratch/
+.clasp.json
+README.md
+DESIGN_SYSTEM.md
+package.json
+.git/
+.gitignore

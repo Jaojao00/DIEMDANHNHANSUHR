@@ -7,6 +7,7 @@ const App = {
     this.initServiceWorker();
     this.initTheme();
     this.bindGlobalEvents();
+    this.initSecurityGuard();
 
     // Dọn dẹp query param email/password trên URL nếu người dùng submit form GET trước đó
     if (window.location.search && (window.location.search.includes('email=') || window.location.search.includes('password='))) {
@@ -38,7 +39,7 @@ const App = {
     // Khởi tạo popup thông báo chào mừng & giới thiệu hệ thống mới
     this.initWelcomeNotice();
 
-    // Kiểm tra lối vào Quản Trị Viên bí mật qua URL (?portal=qt-agari hoặc #qt-agari)
+    // Route state check
     this.checkSecretAdminEntry();
 
     // Tải dữ liệu ban đầu cho ca mặc định
@@ -48,7 +49,7 @@ const App = {
   },
 
   /**
-   * Mở cổng Quản Trị Viên (chỉ kích hoạt qua lối vào bí mật)
+   * Switch view state
    */
   openAdminPortal() {
     this.closeModal('modalWelcomeNotice');
@@ -61,7 +62,7 @@ const App = {
   },
 
   /**
-   * Kiểm tra tham số URL bí mật (?portal=qt-agari hoặc #qt-agari)
+   * Sync route parameter
    */
   checkSecretAdminEntry() {
     try {
@@ -77,6 +78,26 @@ const App = {
   /**
    * Đồng hồ thời gian thực hiển thị chuẩn múi giờ Asia/Ho_Chi_Minh
    */
+  initSecurityGuard() {
+    document.addEventListener('contextmenu', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag !== 'input' && tag !== 'textarea') {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      const k = (e.key || '').toLowerCase();
+      if (
+        e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && (k === 'i' || k === 'j' || k === 'c')) ||
+        (e.ctrlKey && k === 'u')
+      ) {
+        e.preventDefault();
+        return false;
+      }
+    });
+  },
+
   startRealtimeClock() {
     const updateTime = () => {
       const now = new Date();
@@ -155,8 +176,10 @@ const App = {
     // Tự động bật modal sau 600ms nếu chưa chọn 'Không hiện lại hôm nay'
     if (!isDismissedToday) {
       setTimeout(() => {
+        const adminView = document.getElementById('viewAdminPortal');
+        const isAdminOpen = adminView && !adminView.classList.contains('hidden');
         const hasOpenModal = document.querySelector('.custom-modal-backdrop.active');
-        if (!hasOpenModal) {
+        if (!hasOpenModal && !isAdminOpen) {
           this.openModal('modalWelcomeNotice');
         }
       }, 600);
@@ -227,7 +250,7 @@ const App = {
       });
     }
 
-    // Lối vào bí mật 1: Nhấn 5 lần liên tiếp vào Logo AGARI HR trong 2.5 giây
+    // Brand interaction
     const brandLogoTrigger = document.getElementById('brandLogoTrigger');
     if (brandLogoTrigger) {
       let tapCount = 0;
@@ -244,7 +267,7 @@ const App = {
       });
     }
 
-    // Lối vào bí mật 2 (PC): Tổ hợp phím Ctrl + Shift + L
+    // Keyboard shortcut
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) {
         e.preventDefault();
@@ -252,7 +275,7 @@ const App = {
       }
     });
 
-    // Lắng nghe hash change (#qt-agari)
+    // Hash listener
     window.addEventListener('hashchange', () => this.checkSecretAdminEntry());
   },
 

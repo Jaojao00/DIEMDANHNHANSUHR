@@ -37,11 +37,17 @@ const AdminCore = {
     const loginView = document.getElementById('adminLoginView');
     const dashboardView = document.getElementById('adminDashboardView');
     const adminBadge = document.getElementById('adminHeaderStatus');
+    const navTabsWrapper = document.getElementById('adminNavTabsWrapper');
+    const btnSettings = document.getElementById('btnOpenSettingsModal');
+    const btnLogout = document.getElementById('btnAdminLogout');
 
     if (isLoggedIn) {
       if (loginView) loginView.classList.add('hidden');
       if (dashboardView) dashboardView.classList.remove('hidden');
       if (adminBadge) adminBadge.classList.remove('hidden');
+      if (navTabsWrapper) navTabsWrapper.classList.remove('hidden');
+      if (btnSettings) btnSettings.classList.remove('hidden');
+      if (btnLogout) btnLogout.classList.remove('hidden');
       
       // Load dữ liệu mặc định cho tab đang active
       this.switchTab(this.activeTab);
@@ -49,6 +55,9 @@ const AdminCore = {
       if (loginView) loginView.classList.remove('hidden');
       if (dashboardView) dashboardView.classList.add('hidden');
       if (adminBadge) adminBadge.classList.add('hidden');
+      if (navTabsWrapper) navTabsWrapper.classList.add('hidden');
+      if (btnSettings) btnSettings.classList.add('hidden');
+      if (btnLogout) btnLogout.classList.add('hidden');
     }
   },
 

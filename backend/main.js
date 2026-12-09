@@ -71,9 +71,10 @@ function doGet(e) {
     var shiftId = e.parameter.shiftId || e.parameter.shift;
     
     // Auth Check for Admin Actions in GET
-    if (action === "get_shift_registrations") {
+    var adminGetActions = ["get_shift_registrations", "get_registrations", "get_booking"];
+    if (adminGetActions.indexOf(action) !== -1) {
       if (!verifyAdminToken(e.parameter.adminToken)) {
-        return ContentService.createTextOutput(JSON.stringify({ error: "Unauthorized" })).setMimeType(ContentService.MimeType.JSON);
+        return ContentService.createTextOutput(JSON.stringify({ success: false, error: "Unauthorized" })).setMimeType(ContentService.MimeType.JSON);
       }
     }
     
