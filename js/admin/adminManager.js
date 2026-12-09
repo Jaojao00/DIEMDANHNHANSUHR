@@ -946,17 +946,111 @@ const AdminManager = {
 
     const shiftSelect = document.getElementById('importScheduleShift');
     const datePicker = document.getElementById('importScheduleDate');
+    const chkReset = document.getElementById('chkResetCheckinStatus');
     const targetShift = shiftSelect ? shiftSelect.value : DataManager.state.currentShift;
     const targetDate = datePicker && datePicker.value ? datePicker.value : Utils.formatDateISO();
+    const shouldReset = chkReset ? !!chkReset.checked : false;
 
-    Utils.showLoading('Đang lưu lịch ca vào Google Sheets & Firebase...');
+    Utils.showLoading(shouldReset
+      ? 'Đang lưu lịch ngày mới vào Google Sheets & Firebase...'
+      : 'Đang đồng bộ giữ lại trạng thái điểm danh hôm nay & lưu lịch...'
+    );
 
     try {
-      const colHeaders = (this._tempParsedData[0] && this._tempParsedData[0].positions)
-        ? Object.keys(this._tempParsedData[0].positions)
+      let finalRoster = this._tempParsedData.map((emp) => ({
+        ...emp,
+        positions: emp.positions ? { ...emp.positions } : {}
+      }));
+
+      if (shouldReset) {
+        // Người dùng CHỦ ĐỘNG tích "Bắt đầu ngày mới" -> reset trạng thái về chưa điểm danh
+        finalRoster.forEach((emp) => {
+          emp.status = 'pending';
+          emp.checkinTime = '';
+          emp.timestamp = '';
+        });
+      } else {
+        // KHÔNG tích ngày mới -> BẮT BUỘC tải và gộp trạng thái điểm danh mới nhất của đúng ca targetShift
+        const existingRecords = [];
+        const addSource = (list) => {
+          if (Array.isArray(list)) {
+            list.forEach((item) => {
+              if (item && (item.id || item.empId || item.name)) existingRecords.push(item);
+            });
+          }
+        };
+
+        // 1. Từ bộ nhớ tạm & state hiện tại (nếu đúng ca)
+        addSource(DataManager.getCachedRoster(targetShift));
+        if (DataManager.state.currentShift === targetShift) {
+          addSource(DataManager.state.roster);
+        }
+
+        // 2. Lấy bản mới nhất song song từ Firestore và Google Sheets cho đúng ca targetShift
+        const [fbList, gsRes] = await Promise.all([
+          (typeof FirebaseService !== 'undefined' && FirebaseService.isInitialized)
+            ? FirebaseService.loadRoster(targetShift).catch(() => null)
+            : Promise.resolve(null),
+          DataManager.callApi('get_roster', { shiftId: targetShift }).catch(() => null)
+        ]);
+        addSource(fbList);
+        if (Array.isArray(gsRes)) addSource(gsRes);
+        else if (gsRes && Array.isArray(gsRes.data)) addSource(gsRes.data);
+
+        // Lập bản đồ bảo lưu trạng thái ưu tiên đã điểm danh / off / extra
+        const preservedById = new Map();
+        const preservedByName = new Map();
+        const statusRank = { confirmed: 3, off: 2, extra: 2, pending: 1 };
+
+        const considerRecord = (rec) => {
+          const st = String(rec.status || 'pending').toLowerCase().trim();
+          const rank = statusRank[st] || 1;
+          const timeVal = rec.checkinTime || rec.timestamp || '';
+          const idKey = Utils.sanitizeId(rec.id || rec.empId || '').toLowerCase();
+          const nameKey = String(rec.name || '').trim().toLowerCase();
+
+          if (idKey) {
+            const prev = preservedById.get(idKey);
+            const prevRank = prev ? (statusRank[String(prev.status || 'pending').toLowerCase()] || 1) : 0;
+            if (!prev || rank > prevRank || (rank === prevRank && timeVal && !prev.checkinTime)) {
+              preservedById.set(idKey, { status: st, checkinTime: timeVal, phone: rec.phone || '', note: rec.note || '' });
+            }
+          }
+          if (nameKey) {
+            const prev = preservedByName.get(nameKey);
+            const prevRank = prev ? (statusRank[String(prev.status || 'pending').toLowerCase()] || 1) : 0;
+            if (!prev || rank > prevRank || (rank === prevRank && timeVal && !prev.checkinTime)) {
+              preservedByName.set(nameKey, { status: st, checkinTime: timeVal, phone: rec.phone || '', note: rec.note || '' });
+            }
+          }
+        };
+
+        existingRecords.forEach(considerRecord);
+
+        let preservedCount = 0;
+        finalRoster.forEach((emp) => {
+          const idKey = Utils.sanitizeId(emp.id || '').toLowerCase();
+          const nameKey = String(emp.name || '').trim().toLowerCase();
+          const matched = (idKey && preservedById.get(idKey)) || (nameKey && preservedByName.get(nameKey));
+          if (matched && matched.status && matched.status !== 'pending') {
+            emp.status = matched.status;
+            emp.checkinTime = matched.checkinTime || emp.checkinTime || '';
+            emp.timestamp = emp.checkinTime;
+            if (!emp.phone && matched.phone) emp.phone = matched.phone;
+            if (!emp.note && matched.note) emp.note = matched.note;
+            preservedCount++;
+          }
+        });
+        console.log(`[AdminManager] Đã bảo lưu trạng thái điểm danh cho ${preservedCount}/${finalRoster.length} nhân sự ca ${targetShift}`);
+      }
+
+      const colHeaders = (finalRoster[0] && finalRoster[0].positions)
+        ? Object.keys(finalRoster[0].positions)
         : ['18H-20H', '20H-22H'];
 
-      const res = await DataManager.saveSchedule(targetShift, this._tempParsedData, colHeaders);
+      const res = await DataManager.saveSchedule(targetShift, finalRoster, colHeaders, {
+        forceRosterStatus: shouldReset
+      });
 
       Utils.hideLoading();
 
@@ -970,9 +1064,14 @@ const AdminManager = {
       AdminUI.renderRosterTable();
       AdminUI.renderActivityFeed();
 
+      const keptConfirmed = finalRoster.filter((e) => e.status === 'confirmed').length;
+      const keptMsg = shouldReset
+        ? 'Đã đặt lại trạng thái ngày mới.'
+        : `Đã giữ nguyên <strong>${keptConfirmed}</strong> lượt điểm danh hôm nay.`;
+
       Utils.showAlert(
         'Cập Nhật Lịch Thành Công!',
-        `Đã lưu thành công <strong>${this._tempParsedData.length}</strong> nhân sự vào ca <strong>${targetShift}</strong> và đồng bộ lên Google Sheets & Firebase.`,
+        `Đã lưu thành công <strong>${finalRoster.length}</strong> nhân sự vào ca <strong>${targetShift}</strong>.<br/>${keptMsg}`,
         'success'
       );
 

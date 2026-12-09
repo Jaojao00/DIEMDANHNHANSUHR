@@ -115,7 +115,7 @@ const DataManager = {
   },
 
   // ==================== QUẢN LÝ ROSTER CA LÀM ====================
-  async saveSchedule(shiftId, rosterData, headers = []) {
+  async saveSchedule(shiftId, rosterData, headers = [], options = {}) {
     this.state.currentShift = shiftId;
     this.state.roster = rosterData || [];
     this.recalculateStats();
@@ -135,12 +135,13 @@ const DataManager = {
     // 3. Đồng bộ lên Google Sheets qua GAS (Tầng 2)
     try {
       const colHeaders = headers && headers.length ? headers : ['Vị trí cố định', 'SAU GIỜ NGHỈ', '4h-6h', 'Xuất Tải'];
+      const forceStatus = options && options.forceRosterStatus !== undefined ? !!options.forceRosterStatus : true;
       const res = await this.callApi('save', {
         shiftId: shiftId,
         headers: colHeaders,
         schedule: rosterData,
         roster: rosterData,
-        forceRosterStatus: true,
+        forceRosterStatus: forceStatus,
         date: this.state.currentDate
       });
       return res;

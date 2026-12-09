@@ -32,15 +32,16 @@ function handleSave(data, shiftId, sheet) {
     if (idIndex !== -1) {
       for (var r = 1; r < fullData.length; r++) {
         var rowData = fullData[r];
-        var idStr = String(rowData[idIndex]).trim().toLowerCase();
-        if (idStr) {
-           existingMap[idStr] = {
-             status: statusIndex !== -1 ? (rowData[statusIndex] || "") : "",
-             time: timeIndex !== -1 ? (rowData[timeIndex] || "") : "",
-             note: noteIndex !== -1 ? (rowData[noteIndex] || "") : "",
-             phone: phoneIndex !== -1 ? (rowData[phoneIndex] || "") : ""
-           };
-        }
+        var rawIdStr = String(rowData[idIndex] || "").trim().toLowerCase();
+        var normIdStr = normalizeOpsId(rowData[idIndex]).toLowerCase();
+        var rec = {
+          status: statusIndex !== -1 ? (rowData[statusIndex] || "") : "",
+          time: timeIndex !== -1 ? (rowData[timeIndex] || "") : "",
+          note: noteIndex !== -1 ? (rowData[noteIndex] || "") : "",
+          phone: phoneIndex !== -1 ? (rowData[phoneIndex] || "") : ""
+        };
+        if (rawIdStr) existingMap[rawIdStr] = rec;
+        if (normIdStr) existingMap[normIdStr] = rec;
       }
     }
   }
@@ -77,7 +78,8 @@ function handleSave(data, shiftId, sheet) {
     }
     
     var idKey = String(emp.id || "").trim().toLowerCase();
-    var existing = existingMap[idKey];
+    var normIdKey = normalizeOpsId(emp.id).toLowerCase();
+    var existing = existingMap[normIdKey] || existingMap[idKey];
     
     var finalStatus = emp.status || "pending";
     var finalTime = emp.timestamp || emp.checkinTime || "";
