@@ -1,14 +1,16 @@
 // CẤU HÌNH HỆ THỐNG AGARI HR (DIEMDANHNHANSUHR - v101)
 const CONFIG = {
-  VERSION: 'v112',
+  VERSION: 'v113',
   APP_NAME: 'Tài Nguyễn HR - Agari HR Operations Portal',
   
   // Google Apps Script REST API Web App Endpoint
   APPS_SCRIPT_URL: (() => {
-    const defaultUrl = 'https://script.google.com/macros/s/AKfycbylpjDaK0AjUVrG6DV9F_1I2-lbHvT9qHMVuYR_MQ85BIulbWeckUadVB1m47isx2cx/exec';
+    const defaultUrl = 'https://script.google.com/macros/s/AKfycbzMs6TO8G43zYxExCM5_k9PkCQCibDtU0RVkHRlEMjPyM9YKXrmvY_Ye0VXJ21jahNi/exec';
+    const deprecatedIds = ['AKfycbxX_YKQ', 'AKfycbylpjDaK0AjUVrG6DV9F_1I2', 'AKfycby5jNluqcVJKvOnzQTMMXifq4Xl', 'AKfycbz7I1XOSgy2czu0MuNQaCNxURPV'];
     if (typeof localStorage !== 'undefined') {
       const stored = localStorage.getItem('agari_custom_gas_url');
-      if (stored && !stored.includes('AKfycbxX_YKQ') && stored.startsWith('https://script.google.com')) {
+      const isDeprecated = stored && deprecatedIds.some((id) => stored.includes(id));
+      if (stored && !isDeprecated && stored.startsWith('https://script.google.com')) {
         return stored;
       }
       try {
