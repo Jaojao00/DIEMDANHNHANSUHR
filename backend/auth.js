@@ -88,6 +88,14 @@ function verifyFirebaseIdToken(idToken) {
 }
 
 /**
+ * Chạy hàm này 1 LẦN DUY NHẤT trong Apps Script Editor để cấp quyền kết nối Firebase (script.external_request)
+ */
+function authorizeFirebaseAuth() {
+  UrlFetchApp.fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup", { muteHttpExceptions: true });
+  Logger.log("✅ Đã cấp quyền kết nối Firebase Authentication thành công!");
+}
+
+/**
  * Thu hồi toàn bộ phiên đăng nhập Admin đang hoạt động (chạy thủ công trong Apps Script khi đổi mật khẩu)
  */
 function revokeAllAdminTokens() {

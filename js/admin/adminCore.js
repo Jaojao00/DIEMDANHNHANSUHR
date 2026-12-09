@@ -129,7 +129,7 @@ const AdminCore = {
       } else {
         await FirebaseService.signOutAdmin();
         if (form.password) form.password.value = '';
-        Utils.showAlert('Xác thực máy chủ thất bại', (res && res.message) || 'Tài khoản chưa được cấp quyền truy cập hệ thống.', 'error');
+        Utils.showAlert('Xác thực máy chủ thất bại', (res && (res.error || res.message)) || 'Tài khoản chưa được cấp quyền truy cập hệ thống.', 'error');
       }
     } catch (err) {
       Utils.hideLoading();

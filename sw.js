@@ -1,5 +1,5 @@
 // Service Worker Agari HR (Offline-First & Smart Caching)
-const CACHE_NAME = 'hr-app-v113';
+const CACHE_NAME = 'hr-app-v114';
 
 const STATIC_ASSETS = [
   './',
