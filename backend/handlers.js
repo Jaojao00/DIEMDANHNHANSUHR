@@ -1110,24 +1110,19 @@ function handleSyncRoster(data, shiftId, sheet) {
     
 }
 function handleAdminLogin(data) {
-  var email = (data.email || "").toLowerCase().trim();
-  var pass = data.pass || data.password || "";
-  
-  var scriptProperties = PropertiesService.getScriptProperties();
-  var adminsStr = scriptProperties.getProperty("ADMIN_CREDS");
-  
-  if (!adminsStr) {
-    return sendErrorResponse("Hệ thống chưa được thiết lập tài khoản Admin. Vui lòng chạy setupInitialAdminConfig().");
+  // Ưu tiên xác thực chuẩn qua Firebase Authentication ID Token
+  if (data && data.firebaseIdToken) {
+    var fbResult = verifyFirebaseIdToken(data.firebaseIdToken);
+    if (!fbResult.valid) {
+      return sendErrorResponse(fbResult.message || "Xác thực Firebase thất bại!", 401);
+    }
+    var fbToken = generateAdminToken(fbResult.email);
+    return sendSuccessResponse(
+      { token: fbToken, adminToken: fbToken, email: fbResult.email, uid: fbResult.uid, provider: "firebase" },
+      "Đăng nhập thành công (Firebase Auth)"
+    );
   }
-  
-  var admins = JSON.parse(adminsStr);
-  
-  if (admins[email] && admins[email] === pass) {
-    var token = generateAdminToken(email);
-    return sendSuccessResponse({ token: token, adminToken: token }, "Đăng nhập thành công");
-  }
-  
-  return sendErrorResponse("Email hoặc mật khẩu không đúng!");
+  return sendErrorResponse("Vui lòng đăng nhập bằng tài khoản Firebase Authentication.", 401);
 }
 
 

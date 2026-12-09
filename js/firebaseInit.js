@@ -1,6 +1,7 @@
 // KHỞI TẠO FIREBASE SDK & REALTIME LISTENER (TẦNG 1: REALTIME LAYER)
 const FirebaseService = {
   db: null,
+  auth: null,
   isInitialized: false,
   listeners: [],
 
@@ -11,6 +12,7 @@ const FirebaseService = {
           firebase.initializeApp(CONFIG.FIREBASE_CONFIG);
         }
         this.db = firebase.firestore();
+        this.auth = typeof firebase.auth === 'function' ? firebase.auth() : null;
         
         // Hỗ trợ multi-tab persistence
         this.db.enablePersistence({ synchronizeTabs: true }).catch((err) => {
@@ -22,7 +24,7 @@ const FirebaseService = {
         });
 
         this.isInitialized = true;
-        console.log('[Firebase] Realtime Firestore initialized successfully');
+        console.log('[Firebase] Realtime Firestore & Auth initialized successfully');
       } else {
         console.info('[Firebase] SDK not loaded or offline fallback mode');
       }
@@ -30,6 +32,57 @@ const FirebaseService = {
       console.warn('[Firebase] Init fallback:', e.message);
       this.isInitialized = false;
     }
+  },
+
+  /**
+   * Đăng nhập Admin qua Firebase Authentication (Email + Mật khẩu)
+   */
+  async signInAdmin(email, password) {
+    if (!this.auth) {
+      if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        if (!firebase.apps.length) firebase.initializeApp(CONFIG.FIREBASE_CONFIG);
+        this.auth = firebase.auth();
+      } else {
+        throw new Error('Firebase Auth SDK chưa sẵn sàng. Vui lòng tải lại trang.');
+      }
+    }
+    const cred = await this.auth.signInWithEmailAndPassword(email, password);
+    const idToken = await cred.user.getIdToken(true);
+    return {
+      user: cred.user,
+      email: cred.user.email || email,
+      uid: cred.user.uid,
+      idToken: idToken
+    };
+  },
+
+  /**
+   * Đăng xuất Firebase Auth
+   */
+  async signOutAdmin() {
+    try {
+      if (this.auth && this.auth.currentUser) {
+        await this.auth.signOut();
+      }
+    } catch (e) {
+      console.warn('[Firebase] signOutAdmin:', e);
+    }
+  },
+
+  /**
+   * Gửi email đặt lại mật khẩu Admin qua Firebase Auth
+   */
+  async sendAdminPasswordReset(email) {
+    if (!this.auth) {
+      if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        if (!firebase.apps.length) firebase.initializeApp(CONFIG.FIREBASE_CONFIG);
+        this.auth = firebase.auth();
+      } else {
+        throw new Error('Firebase Auth SDK chưa sẵn sàng.');
+      }
+    }
+    await this.auth.sendPasswordResetEmail(email);
+    return true;
   },
 
   /**
