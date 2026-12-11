@@ -38,6 +38,7 @@ const App = {
 
     // Khởi tạo popup thông báo chào mừng & giới thiệu hệ thống mới
     this.initWelcomeNotice();
+    this.updateXinOffLockUI();
 
     // Route state check
     this.checkSecretAdminEntry();
@@ -279,7 +280,46 @@ const App = {
     window.addEventListener('hashchange', () => this.checkSecretAdminEntry());
   },
 
+  isXinOffLockedToday() {
+    const lockCfg = (typeof CONFIG !== 'undefined' && CONFIG.XIN_OFF_LOCK) ? CONFIG.XIN_OFF_LOCK : null;
+    if (!lockCfg || !lockCfg.from || !lockCfg.to) return false;
+    const todayVN = Utils.formatDateISO();
+    return todayVN >= lockCfg.from && todayVN <= lockCfg.to;
+  },
+
+  updateXinOffLockUI() {
+    const lockCfg = (typeof CONFIG !== 'undefined' && CONFIG.XIN_OFF_LOCK) ? CONFIG.XIN_OFF_LOCK : null;
+    const todayVN = Utils.formatDateISO();
+    const isLockedNow = this.isXinOffLockedToday();
+    const isPastLock = !lockCfg || !lockCfg.to || todayVN > lockCfg.to;
+    const btn = document.getElementById('btnOpenXinOff');
+    const badge = document.getElementById('badgeXinOffLock');
+    const sub = document.getElementById('subXinOffLock');
+    const banner = document.getElementById('xinOffLockBanner');
+    if (isLockedNow) {
+      if (badge) badge.classList.remove('hidden');
+      if (btn) btn.classList.add('opacity-75', 'bg-red-50/40', 'border-red-200');
+      if (sub) sub.textContent = 'Tạm khóa 12/12 - 14/12';
+    } else if (isPastLock) {
+      if (badge) badge.classList.add('hidden');
+      if (banner) banner.classList.add('hidden');
+      if (sub) sub.textContent = 'Báo nghỉ trước ca trực';
+    } else {
+      if (badge) badge.classList.remove('hidden');
+    }
+  },
+
   openModal(modalId) {
+    if (modalId === 'modalXinOff' && this.isXinOffLockedToday()) {
+      if (typeof Utils !== 'undefined' && Utils.showAlert) {
+        Utils.showAlert(
+          'Tạm Khóa Chức Năng Xin Off',
+          'Hệ thống đã tạm tắt chức năng Xin Nghỉ / Off từ ngày <strong>12/12/2026</strong> đến hết ngày <strong>14/12/2026</strong>. Cổng sẽ tự động mở lại từ ngày 15/12/2026. Trường hợp khẩn cấp vui lòng liên hệ trực tiếp Quản lý kho!',
+          'warning'
+        );
+      }
+      return;
+    }
     const modal = document.getElementById(modalId);
     if (modal) {
       modal.classList.add('active');

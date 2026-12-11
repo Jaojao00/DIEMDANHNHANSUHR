@@ -614,6 +614,22 @@ const EmployeeModule = {
     }
     if (form.empId) form.empId.value = cleanEmpId;
 
+    // Kiểm tra khóa cổng Xin Off theo lịch cấu hình (12/12 - 14/12/2026)
+    const lockCfg = (typeof CONFIG !== 'undefined' && CONFIG.XIN_OFF_LOCK) ? CONFIG.XIN_OFF_LOCK : null;
+    const todayVN = Utils.formatDateISO();
+    if (lockCfg && lockCfg.from && lockCfg.to) {
+      const isTodayLocked = todayVN >= lockCfg.from && todayVN <= lockCfg.to;
+      const isTargetDateLocked = offDate >= lockCfg.from && offDate <= lockCfg.to;
+      if (isTodayLocked || isTargetDateLocked) {
+        Utils.showAlert(
+          'Tạm Khóa Chức Năng Xin Off',
+          'Hệ thống đã tạm tắt chức năng Xin Nghỉ / Off từ ngày <strong>12/12/2026</strong> đến hết ngày <strong>14/12/2026</strong>. Cổng sẽ tự động mở lại từ ngày 15/12/2026. Trường hợp khẩn cấp vui lòng liên hệ trực tiếp Quản lý kho!',
+          'warning'
+        );
+        return;
+      }
+    }
+
     // Kiểm tra khung giờ xin nghỉ: Từ 06:00 đến 18:00 hàng ngày
     const currentMinutes = Utils.getVNMinutesInDay();
     const startMinutes = 6 * 60;  // 06:00 (360 phút)
