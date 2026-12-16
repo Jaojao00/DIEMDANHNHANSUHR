@@ -299,7 +299,7 @@ const App = {
     if (isLockedNow) {
       if (badge) badge.classList.remove('hidden');
       if (btn) btn.classList.add('opacity-75', 'bg-red-50/40', 'border-red-200');
-      if (sub) sub.textContent = 'Tạm khóa 12/12 - 14/12';
+      if (sub) sub.textContent = 'Tạm khóa hôm nay 16/12';
     } else if (isPastLock) {
       if (badge) badge.classList.add('hidden');
       if (banner) banner.classList.add('hidden');
@@ -314,7 +314,7 @@ const App = {
       if (typeof Utils !== 'undefined' && Utils.showAlert) {
         Utils.showAlert(
           'Tạm Khóa Chức Năng Xin Off',
-          'Hệ thống đã tạm tắt chức năng Xin Nghỉ / Off từ ngày <strong>12/12/2026</strong> đến hết ngày <strong>14/12/2026</strong>. Cổng sẽ tự động mở lại từ ngày 15/12/2026. Trường hợp khẩn cấp vui lòng liên hệ trực tiếp Quản lý kho!',
+          'Hệ thống đã tạm tắt chức năng Xin Nghỉ / Off trong hôm nay ngày <strong>16/12/2026</strong>. Cổng sẽ tự động mở lại từ ngày 17/12/2026. Trường hợp khẩn cấp vui lòng liên hệ trực tiếp Quản lý kho!',
           'warning'
         );
       }

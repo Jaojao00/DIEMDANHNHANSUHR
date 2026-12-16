@@ -251,15 +251,15 @@ function handleRequest(data, shiftId, sheet) {
     }
     var compReqDate = normDate(reqDate);
 
-    // Khóa chức năng XIN OFF từ ngày 12/12/2026 đến hết ngày 14/12/2026 (tự động mở lại từ 15/12)
+    // Khóa chức năng XIN OFF trong hôm nay ngày 16/12/2026 (tự động mở lại từ 17/12)
     if (reqType === "XIN OFF") {
       var todayVNStr = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd");
-      var lockFrom = "2026-12-12";
-      var lockTo = "2026-12-14";
+      var lockFrom = "2026-12-16";
+      var lockTo = "2026-12-16";
       if ((todayVNStr >= lockFrom && todayVNStr <= lockTo) || (compReqDate >= lockFrom && compReqDate <= lockTo)) {
         return ContentService.createTextOutput(JSON.stringify({
           success: false,
-          error: "Hệ thống đã tạm khóa chức năng Xin Off từ ngày 12/12 đến hết ngày 14/12/2026. Cổng sẽ tự động mở lại từ ngày 15/12!"
+          error: "Hệ thống đã tạm khóa chức năng Xin Off trong hôm nay ngày 16/12/2026. Cổng sẽ tự động mở lại từ ngày 17/12!"
         })).setMimeType(ContentService.MimeType.JSON);
       }
     }
