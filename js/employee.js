@@ -623,7 +623,7 @@ const EmployeeModule = {
       if (isTodayLocked || isTargetDateLocked) {
         Utils.showAlert(
           'Tạm Khóa Chức Năng Xin Off',
-          'Hệ thống đã tạm tắt chức năng Xin Nghỉ / Off trong hôm nay ngày <strong>16/12/2026</strong>. Cổng sẽ tự động mở lại từ ngày 17/12/2026. Trường hợp khẩn cấp vui lòng liên hệ trực tiếp Quản lý kho!',
+          'Người lao động vui lòng <strong>đi làm đúng theo lịch làm việc</strong>, hôm nay ngày <strong>16/12/2026 không duyệt off</strong>. Cổng sẽ tự động mở lại từ ngày 17/12/2026.',
           'warning'
         );
         return;

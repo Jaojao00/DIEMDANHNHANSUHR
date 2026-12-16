@@ -259,7 +259,7 @@ function handleRequest(data, shiftId, sheet) {
       if ((todayVNStr >= lockFrom && todayVNStr <= lockTo) || (compReqDate >= lockFrom && compReqDate <= lockTo)) {
         return ContentService.createTextOutput(JSON.stringify({
           success: false,
-          error: "Hệ thống đã tạm khóa chức năng Xin Off trong hôm nay ngày 16/12/2026. Cổng sẽ tự động mở lại từ ngày 17/12!"
+          error: "Người lao động vui lòng đi làm đúng theo lịch làm việc, hôm nay ngày 16/12/2026 không duyệt off. Cổng sẽ tự động mở lại từ ngày 17/12!"
         })).setMimeType(ContentService.MimeType.JSON);
       }
     }
