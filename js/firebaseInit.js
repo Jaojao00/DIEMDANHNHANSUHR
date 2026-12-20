@@ -595,28 +595,10 @@ const FirebaseService = {
   },
 
   /**
-   * Tự động khởi tạo dữ liệu mẫu nếu Firestore chưa có bài viết nào
+   * Đã tắt tự động khởi tạo thông báo mẫu để tránh hệ thống tự tạo/nhân bản bài viết
    */
   async seedInitialAnnouncementsIfEmpty() {
-    if (!this.isInitialized || !this.db) return;
-    try {
-      const snap = await this.db.collection('announcements').limit(1).get();
-      if (snap.empty) {
-        console.log('[Firebase] Seeding initial announcement...');
-        // Bài thông báo mẫu
-        await this.saveAnnouncement({
-          title: '📢 Chào Mừng Đến Với Hệ Thống AGARI HR - SPX Partner',
-          content: 'Kính gửi toàn thể Anh/Chị/Em nhân sự kho SW SOC,\n\nHệ thống AGARI HR chính thức đưa vào vận hành phân hệ "Thông Báo & Bình Chọn". Tại đây, Ban Quản trị sẽ cập nhật kịp thời các thông tin ca trực, chế độ phúc lợi, chính sách mới và lắng nghe mọi ý kiến đóng góp từ nhân viên.\n\nNhân viên có thể tương tác bình luận công khai hoặc ẩn danh để chia sẻ ý kiến một cách thoải mái nhất!',
-          type: 'announcement',
-          pinned: true,
-          status: 'active',
-          allowComments: true,
-          author: 'Ban Quản Trị AGARI HR'
-        });
-      }
-    } catch (e) {
-      console.warn('[Firebase] seedInitialAnnouncements error:', e);
-    }
+    return;
   },
 
   clearListeners() {

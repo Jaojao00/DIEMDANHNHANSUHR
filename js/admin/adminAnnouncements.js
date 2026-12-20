@@ -12,6 +12,8 @@ const AdminAnnouncements = {
   currentModalType: 'announcement', // 'announcement' | 'poll'
   activeCommentsAnnouncementId: null,
   commentsUnsub: null,
+  listUnsub: null,
+  isSubmitting: false,
 
   init() {
     this.bindEvents();
@@ -52,7 +54,11 @@ const AdminAnnouncements = {
 
   loadData() {
     if (typeof FirebaseService !== 'undefined' && FirebaseService.isInitialized) {
-      FirebaseService.listenToAnnouncements((items) => {
+      if (typeof this.listUnsub === 'function') {
+        this.listUnsub();
+        this.listUnsub = null;
+      }
+      this.listUnsub = FirebaseService.listenToAnnouncements((items) => {
         const validItems = [];
         (items || []).forEach((item) => {
           const t = (item && item.title) ? item.title.toLowerCase() : '';
@@ -160,7 +166,9 @@ const AdminAnnouncements = {
 
   async handleCreateSubmit(e) {
     e.preventDefault();
+    if (this.isSubmitting) return;
     const form = e.target;
+    const submitBtn = form.querySelector('button[type="submit"]');
     const title = form.title.value.trim();
     const content = form.content.value.trim();
     const imageUrl = form.imageUrl.value.trim();
@@ -207,6 +215,8 @@ const AdminAnnouncements = {
       payload.showResults = form.showResults.value || 'always';
     }
 
+    this.isSubmitting = true;
+    if (submitBtn) submitBtn.disabled = true;
     Utils.showLoading('Đang đăng bài viết lên hệ thống...');
     try {
       await FirebaseService.saveAnnouncement(payload);
@@ -219,6 +229,9 @@ const AdminAnnouncements = {
     } catch (err) {
       Utils.hideLoading();
       Utils.toast('Lỗi khi đăng bài: ' + err.message, 'error');
+    } finally {
+      this.isSubmitting = false;
+      if (submitBtn) submitBtn.disabled = false;
     }
   },
 

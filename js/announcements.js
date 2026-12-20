@@ -21,11 +21,13 @@ const AnnouncementsModule = {
 
   setupRealtime() {
     if (typeof FirebaseService !== 'undefined' && FirebaseService.isInitialized) {
-      if (typeof FirebaseService.seedInitialAnnouncementsIfEmpty === 'function') {
-        FirebaseService.seedInitialAnnouncementsIfEmpty();
+      // Đã tắt hoàn toàn tự động tạo thông báo mẫu (chỉ Admin chủ động tạo mới)
+      if (typeof this.listUnsub === 'function') {
+        this.listUnsub();
+        this.listUnsub = null;
       }
 
-      FirebaseService.listenToAnnouncements((items) => {
+      this.listUnsub = FirebaseService.listenToAnnouncements((items) => {
         const isFirstLoad = !this.hasLoadedOnce;
         this.hasLoadedOnce = true;
         
