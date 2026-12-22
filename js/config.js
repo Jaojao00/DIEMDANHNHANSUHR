@@ -1,6 +1,6 @@
 // CẤU HÌNH HỆ THỐNG AGARI HR (DIEMDANHNHANSUHR - v101)
 const CONFIG = {
-  VERSION: 'v121',
+  VERSION: 'v122',
   APP_NAME: 'Tài Nguyễn HR - Agari HR Operations Portal',
   
   // Khóa cổng Xin Off theo khoảng ngày (để null khi mở bình thường; điền { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' } khi cần khóa)
@@ -8,8 +8,8 @@ const CONFIG = {
   
   // Google Apps Script REST API Web App Endpoint
   APPS_SCRIPT_URL: (() => {
-    const defaultUrl = 'https://script.google.com/macros/s/AKfycbzMs6TO8G43zYxExCM5_k9PkCQCibDtU0RVkHRlEMjPyM9YKXrmvY_Ye0VXJ21jahNi/exec';
-    const deprecatedIds = ['AKfycbxX_YKQ', 'AKfycbylpjDaK0AjUVrG6DV9F_1I2', 'AKfycby5jNluqcVJKvOnzQTMMXifq4Xl', 'AKfycbz7I1XOSgy2czu0MuNQaCNxURPV'];
+    const defaultUrl = 'https://script.google.com/macros/s/AKfycby9LhrPcI-hMlwiI1FpVtMv8LEGLLsj3gjzcpx7dmq6OHVSeNKhBmbhZMPuSzFhIue_/exec';
+    const deprecatedIds = ['AKfycbxX_YKQ', 'AKfycbylpjDaK0AjUVrG6DV9F_1I2', 'AKfycby5jNluqcVJKvOnzQTMMXifq4Xl', 'AKfycbz7I1XOSgy2czu0MuNQaCNxURPV', 'AKfycbzMs6TO8G43zYxExCM5_k9PkCQC'];
     if (typeof localStorage !== 'undefined') {
       const stored = localStorage.getItem('agari_custom_gas_url');
       const isDeprecated = stored && deprecatedIds.some((id) => stored.includes(id));
