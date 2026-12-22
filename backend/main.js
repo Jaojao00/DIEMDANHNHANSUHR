@@ -297,26 +297,26 @@ function onEdit(e) {
   var sheet = e.range.getSheet();
   var sheetName = sheet.getName();
   
-  // Ch? ghi nh?n n?u s?a tr�n c�c sheet L?ch L�m Vi?c
-  if (sheetName.match(/^T\d+_/) || sheetName.indexOf("L?CHT") === 0 || sheetName.indexOf("Ca_") === 0 || sheetName.indexOf("DangKyLich") === 0) {
+  // Chỉ ghi nhận nếu sửa trên các sheet Lịch Làm Việc
+  if (sheetName.match(/^T\d+_/) || sheetName.indexOf("LỊCHT") === 0 || sheetName.indexOf("Ca_") === 0 || sheetName.indexOf("DangKyLich") === 0) {
     try {
       var ss = e.source;
       var logSheet = ss.getSheetByName("AdminLogs");
       if (!logSheet) {
         logSheet = ss.insertSheet("AdminLogs");
-        logSheet.appendRow(["Th?i Gian", "Ngu?i S?a", "T�n Sheet", "V? Tr� (�)", "D? Li?u Cu", "D? Li?u M?i"]);
+        logSheet.appendRow(["Thời Gian", "Người Sửa", "Tên Sheet", "Vị Trí (Ô)", "Dữ Liệu Cũ", "Dữ Liệu Mới"]);
         logSheet.getRange("A1:F1").setFontWeight("bold").setBackground("#d9ead3");
         logSheet.setFrozenRows(1);
       }
       
       var timestamp = new Date().toISOString();
-      var user = e.user ? e.user.getEmail() : "Admin/User Khuy?t Danh";
-      if (!user || user === "") user = "Admin/User Khuy?t Danh";
+      var user = e.user ? e.user.getEmail() : "Admin/User Khuyết Danh";
+      if (!user || user === "") user = "Admin/User Khuyết Danh";
       var cell = e.range.getA1Notation();
-      var oldVal = e.oldValue !== undefined ? e.oldValue : "(Tr?ng)";
-      var newVal = e.value !== undefined ? e.value : "(X�a)";
+      var oldVal = e.oldValue !== undefined ? e.oldValue : "(Trống)";
+      var newVal = e.value !== undefined ? e.value : "(Xóa)";
       
-      // Ch�n l�n d?u danh s�ch log (d�ng 2)
+      // Chèn lên đầu danh sách log (dòng 2)
       logSheet.insertRowAfter(1);
       logSheet.getRange(2, 1, 1, 6).setValues([[
         timestamp,
@@ -328,12 +328,7 @@ function onEdit(e) {
       ]]);
       
     } catch(err) {
-      // B? qua n?u c� l?i ghi log
+      // Bỏ qua nếu có lỗi ghi log
     }
   }
 }
-
-
-
-
-
