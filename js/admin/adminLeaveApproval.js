@@ -28,6 +28,27 @@ const AdminLeaveApproval = {
     });
   },
 
+  normalizeDateToISO(rawVal) {
+    if (!rawVal) return '';
+    const s = String(rawVal).trim();
+    // 1. DD/MM/YYYY hoặc DD-MM-YYYY
+    const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) {
+      return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    }
+    // 2. YYYY-MM-DD
+    const ymd = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (ymd) {
+      return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
+    }
+    // 3. ISO timestamp (chuyển sang múi giờ Việt Nam Asia/Ho_Chi_Minh)
+    const parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) {
+      return Utils.formatDateISO(parsed);
+    }
+    return '';
+  },
+
   async loadData() {
     if (this.isLoading) return;
     this.isLoading = true;
@@ -54,10 +75,23 @@ const AdminLeaveApproval = {
         const normType = String(item.type || 'XIN OFF').toUpperCase().replace(/_/g, ' ').trim();
         const isLenCa = normType.includes('LEN') || normType.includes('LÊN');
         const typeLabel = isLenCa ? 'XIN LÊN CA' : 'XIN OFF';
-        const policy = this.evaluateItemPolicy({ ...item, typeLabel });
-        return {
+        const isoDate = this.normalizeDateToISO(item.isoDate || item.date);
+        const displayDate = item.date || (isoDate ? isoDate.split('-').reverse().join('/') : '');
+        let rowIndex = item.rowIndex;
+        if (!rowIndex && item.id) {
+          const rm = String(item.id).match(/REQ_(\d+)/);
+          if (rm) rowIndex = parseInt(rm[1], 10) + 1;
+        }
+        const normalized = {
           ...item,
-          typeLabel,
+          isoDate,
+          date: displayDate,
+          rowIndex,
+          typeLabel
+        };
+        const policy = this.evaluateItemPolicy(normalized);
+        return {
+          ...normalized,
           policy
         };
       });
