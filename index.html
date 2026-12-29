@@ -67,7 +67,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=v125" />
+  <link rel="stylesheet" href="./css/style.css?v=v126" />
 </head>
 <body class="bg-[#FAFAFA] text-slate-900 font-sans antialiased selection:bg-red-500 selection:text-white">
 
@@ -392,6 +392,20 @@
             <div>
               <div class="font-bold text-slate-800 text-sm group-hover:text-slate-900 transition">Nội Quy Công Ty</div>
               <div class="text-[11px] text-slate-500">Chế độ, thưởng phạt</div>
+            </div>
+          </button>
+
+          <!-- Tra Cứu Kết Quả Duyệt Off -->
+          <button data-open-modal="modalCheckOffStatus" class="bg-white hover:bg-teal-50/60 border border-teal-200 hover:border-teal-400 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32">
+            <div class="flex items-center justify-between w-full">
+              <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl group-hover:scale-110 transition">
+                📋
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 border border-teal-200">14h–18h</span>
+            </div>
+            <div>
+              <div class="font-bold text-slate-800 text-sm group-hover:text-teal-700 transition">Kết Quả Duyệt Off</div>
+              <div class="text-[11px] text-slate-500">Nhập Mã OPS kiểm tra đơn</div>
             </div>
           </button>
         </div>
@@ -1094,6 +1108,7 @@
         <div class="space-y-1">
           <div><span class="font-bold">Nghỉ có kế hoạch:</span> Gửi đơn <strong class="text-red-700">trước ít nhất 01 ngày làm việc</strong>.</div>
           <div><span class="font-bold">Nghỉ đột xuất trong ngày:</span> Phải báo <strong class="text-red-700">trước tối thiểu 6 tiếng</strong> trước giờ chốt chấm công (Ca 18h → trước <strong>12:00</strong>; Ca 22h → trước <strong>16:00</strong>) và <strong class="text-red-700">BẮT BUỘC đính kèm ảnh chứng từ</strong>.</div>
+          <div><span class="font-bold">Khung giờ Quản lý xét duyệt đơn Off:</span> <strong class="text-red-700">14:00 – 18:00 hằng ngày</strong>. Sau khi gửi, vào mục <strong>Kết Quả Duyệt Off</strong> nhập Mã OPS để kiểm tra.</div>
           <div class="text-[11px] text-amber-800">• Đơn sai thời hạn, thiếu chứng từ hoặc lý do không rõ ràng sẽ bị <strong>Hệ thống TỰ ĐỘNG TỪ CHỐI</strong>. Đơn chỉ có hiệu lực khi Quản lý bấm <strong>ĐÃ DUYỆT</strong>.</div>
         </div>
       </div>
@@ -1632,6 +1647,7 @@
             <li><strong>Nghỉ có kế hoạch:</strong> Bắt buộc gửi đơn trên hệ thống <strong>trước ít nhất 01 ngày làm việc</strong> (trước 23:59 ngày hôm trước).</li>
             <li><strong>Nghỉ đột xuất (bất khả kháng trong ngày):</strong> Phải gửi đơn <strong>trước tối thiểu 06 tiếng trước giờ kết thúc chấm công/vào ca</strong> <em>(Ca Tối 18h → hạn chót <strong>12:00</strong>; Ca Đêm 22h → hạn chót <strong>16:00</strong>)</em> <strong>VÀ BẮT BUỘC đính kèm ảnh chứng từ xác thực</strong> (giấy khám bệnh/đơn thuốc ghi rõ ngày hôm nay, giấy bệnh viện, hình ảnh hiện trường sự cố/tang chế có thời gian).</li>
             <li><strong>Hệ thống TỰ ĐỘNG TỪ CHỐI</strong> các đơn: gửi quá hạn 6 tiếng, thiếu ảnh chứng từ khi nghỉ đột xuất, hoặc lý do chung chung/không chính đáng <em>("bận việc riêng", "mệt", "ngủ quên", "kẹt xe"...)</em>.</li>
+            <li><strong>Khung giờ Quản lý xét duyệt đơn Xin Off:</strong> <strong class="text-red-700">14:00 – 18:00 hằng ngày</strong>. Nhân sự chủ động vào mục <strong>Kết Quả Duyệt Off</strong> trên web, nhập <strong>Mã OPS</strong> để kiểm tra trạng thái đơn của mình.</li>
             <li><strong>Nguyên tắc hiệu lực:</strong> Đơn Xin Off <strong>CHỈ HỢP LỆ KHI QUẢN LÝ BẤM "ĐÃ DUYỆT"</strong> trên hệ thống. Tự ý nghỉ khi đơn đang <em>Chờ duyệt</em> hoặc <em>Bị từ chối</em> đều bị xử lý là <strong>Nghỉ không phép</strong>.</li>
           </ul>
         </div>
@@ -1667,6 +1683,41 @@
         <button data-close-modal="modalNoiQuy" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow">
           ✓ Tôi Đã Đọc & Chấp Hành Quy Định
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8B: TRA CỨU KẾT QUẢ DUYỆT XIN OFF -->
+  <div id="modalCheckOffStatus" class="custom-modal-backdrop">
+    <div class="custom-modal-content !max-w-lg p-5 sm:p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <span>📋</span> Kiểm Tra Kết Quả Duyệt Xin Off
+        </h3>
+        <button data-close-modal="modalCheckOffStatus" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+
+      <!-- Khung giờ duyệt Off quy định -->
+      <div class="mb-4 p-3 bg-teal-50 border border-teal-200 rounded-xl flex items-start gap-2.5 text-xs text-teal-950 leading-relaxed">
+        <span class="text-base flex-shrink-0">🕑</span>
+        <div>
+          <strong class="font-bold text-teal-900">Khung giờ duyệt đơn Xin Off: 14:00 – 18:00 hằng ngày.</strong><br/>
+          Đơn chỉ có hiệu lực khi hiển thị <strong class="text-emerald-700">✅ ĐÃ DUYỆT</strong>. Nếu đang <em>Chờ duyệt</em> hoặc <em>Bị từ chối</em> mà tự ý nghỉ sẽ tính <strong>Nghỉ không phép</strong>.
+        </div>
+      </div>
+
+      <form id="formCheckOffStatus" class="flex gap-2 mb-4">
+        <input type="text" name="empId" placeholder="Nhập Mã OPS (VD: OPS170621)..." required
+               class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase font-bold focus:border-teal-600 focus:outline-none placeholder:normal-case placeholder:font-normal" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow transition whitespace-nowrap">
+          Kiểm Tra
+        </button>
+      </form>
+
+      <div id="offStatusResultContainer" class="space-y-3 max-h-80 overflow-y-auto pr-1">
+        <div class="text-center py-6 text-xs text-slate-400">
+          Nhập <strong>Mã OPS</strong> của bạn và bấm <strong>Kiểm Tra</strong> để xem trạng thái các đơn Xin Off gần nhất.
+        </div>
       </div>
     </div>
   </div>
@@ -2313,23 +2364,23 @@
   </div>
 
   <!-- Javascript Modules (Tuân thủ cấu trúc & Cache-Busting Versioning v92) -->
-  <script src="./js/config.js?v=v125"></script>
-  <script src="./js/utils.js?v=v125"></script>
-  <script src="./js/firebaseInit.js?v=v125"></script>
-  <script src="./js/dataManager.js?v=v125"></script>
-  <script src="./js/employee.js?v=v125"></script>
-  <script src="./js/admin/adminCore.js?v=v125"></script>
-  <script src="./js/admin/adminUI.js?v=v125"></script>
-  <script src="./js/admin/adminSalary.js?v=v125"></script>
-  <script src="./js/admin/adminBooking.js?v=v125"></script>
-  <script src="./js/admin/adminRequests.js?v=v125"></script>
-  <script src="./js/admin/adminRegistration.js?v=v125"></script>
-  <script src="./js/admin/adminManager.js?v=v125"></script>
-  <script src="./js/registration/regAPI.js?v=v125"></script>
-  <script src="./js/registration/regApp.js?v=v125"></script>
-    <script src="./js/announcements.js?v=v125"></script>
-  <script src="./js/admin/adminAnnouncements.js?v=v125"></script>
-  <script src="./js/admin/adminLeaveApproval.js?v=v125"></script>
-  <script src="./js/app.js?v=v125"></script>
+  <script src="./js/config.js?v=v126"></script>
+  <script src="./js/utils.js?v=v126"></script>
+  <script src="./js/firebaseInit.js?v=v126"></script>
+  <script src="./js/dataManager.js?v=v126"></script>
+  <script src="./js/employee.js?v=v126"></script>
+  <script src="./js/admin/adminCore.js?v=v126"></script>
+  <script src="./js/admin/adminUI.js?v=v126"></script>
+  <script src="./js/admin/adminSalary.js?v=v126"></script>
+  <script src="./js/admin/adminBooking.js?v=v126"></script>
+  <script src="./js/admin/adminRequests.js?v=v126"></script>
+  <script src="./js/admin/adminRegistration.js?v=v126"></script>
+  <script src="./js/admin/adminManager.js?v=v126"></script>
+  <script src="./js/registration/regAPI.js?v=v126"></script>
+  <script src="./js/registration/regApp.js?v=v126"></script>
+    <script src="./js/announcements.js?v=v126"></script>
+  <script src="./js/admin/adminAnnouncements.js?v=v126"></script>
+  <script src="./js/admin/adminLeaveApproval.js?v=v126"></script>
+  <script src="./js/app.js?v=v126"></script>
 </body>
 </html>

@@ -100,6 +100,15 @@ const EmployeeModule = {
       formXinOff.addEventListener('submit', (e) => this.handleSubmitXinOff(e));
     }
 
+    // Form Tra Cứu Kết Quả Duyệt Xin Off
+    const formCheckOff = document.getElementById('formCheckOffStatus');
+    if (formCheckOff) {
+      if (typeof Utils !== 'undefined' && Utils.bindOpsInputValidation) {
+        Utils.bindOpsInputValidation(formCheckOff.querySelector('input[name="empId"]'));
+      }
+      formCheckOff.addEventListener('submit', (e) => this.handleCheckOffStatus(e));
+    }
+
     // Form Xin Lên Ca (Thế Ca / Tăng Cường)
     const formXinLenCa = document.getElementById('formXinLenCa');
     if (formXinLenCa) {
@@ -727,6 +736,112 @@ const EmployeeModule = {
     } catch (err) {
       Utils.hideLoading();
       Utils.showAlert('Lỗi kết nối', err.message, 'error');
+    }
+  },
+
+  /**
+   * 2.2.1B Tra cứu trạng thái duyệt đơn Xin Off theo Mã OPS (chỉ lọc đơn XIN OFF)
+   */
+  async handleCheckOffStatus(e) {
+    e.preventDefault();
+    const form = e.target;
+    const rawId = form.empId ? form.empId.value.trim() : '';
+    const container = document.getElementById('offStatusResultContainer');
+    if (!rawId) {
+      Utils.toast('Vui lòng nhập Mã OPS để kiểm tra', 'warning');
+      return;
+    }
+
+    const cleanEmpId = Utils.normalizeOpsId(rawId);
+    if (!Utils.isValidOpsId(cleanEmpId)) {
+      Utils.showAlert('Mã OPS Không Hợp Lệ', Utils.getOpsIdErrorMessage(rawId), 'warning');
+      if (form.empId) { form.empId.focus(); form.empId.select(); }
+      return;
+    }
+    if (form.empId) form.empId.value = cleanEmpId;
+
+    if (container) {
+      container.innerHTML = `
+        <div class="text-center py-8 text-xs text-slate-500">
+          <div class="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-teal-600 mb-2"></div>
+          <div>Đang tra cứu đơn Xin Off của <strong>${Utils.escapeHtml(cleanEmpId)}</strong>...</div>
+        </div>
+      `;
+    }
+
+    try {
+      const res = await DataManager.callApi('load_requests', {});
+      const list = (res && res.success && Array.isArray(res.data))
+        ? res.data
+        : (Array.isArray(res) ? res : []);
+
+      // Chỉ lấy các đơn XIN OFF khớp đúng Mã OPS (không hiển thị Xin Lên Ca)
+      const matched = list.filter((item) => {
+        const idNorm = Utils.normalizeOpsId(item.empId || '');
+        if (idNorm !== cleanEmpId) return false;
+        const typeNorm = String(item.type || 'XIN OFF').toUpperCase().replace(/_/g, ' ').trim();
+        const isLenCa = typeNorm.includes('LEN') || typeNorm.includes('LÊN');
+        return !isLenCa;
+      }).slice(0, 15);
+
+      if (!matched.length) {
+        if (container) {
+          container.innerHTML = `
+            <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+              <div class="text-2xl mb-1.5">📭</div>
+              Không tìm thấy đơn <strong>Xin Off</strong> nào gần đây cho mã <strong class="font-mono text-slate-800">${Utils.escapeHtml(cleanEmpId)}</strong>.
+            </div>
+          `;
+        }
+        return;
+      }
+
+      if (container) {
+        container.innerHTML = matched.map((item) => {
+          const st = String(item.status || 'pending').toLowerCase();
+          const stText = String(item.statusText || '').toUpperCase();
+          const isApproved = st === 'approved' || stText.includes('ĐÃ DUYỆT');
+          const isAutoRejected = st === 'auto_rejected' || stText.includes('TỰ ĐỘNG TỪ CHỐI');
+          const isRejected = !isApproved && (st === 'rejected' || isAutoRejected || stText.includes('TỪ CHỐI'));
+
+          let cardClass = 'bg-amber-50/70 border-amber-200';
+          let badgeHtml = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">⏳ CHỜ DUYỆT (14h–18h)</span>';
+          let guideHtml = '<div class="text-[11px] text-amber-800 mt-1.5">Đơn đang chờ Quản lý xét duyệt trong khung <strong>14:00 – 18:00</strong>. Chưa được tự ý nghỉ!</div>';
+
+          if (isApproved) {
+            cardClass = 'bg-emerald-50/80 border-emerald-300';
+            badgeHtml = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-xs">✅ ĐÃ DUYỆT OFF</span>';
+            guideHtml = '<div class="text-[11px] text-emerald-800 mt-1.5 font-medium">Đơn xin nghỉ của bạn đã được Quản lý xác nhận hợp lệ.</div>';
+          } else if (isRejected) {
+            cardClass = 'bg-red-50/80 border-red-300';
+            badgeHtml = isAutoRejected
+              ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-600 text-white">🤖 TỰ ĐỘNG TỪ CHỐI</span>'
+              : '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-600 text-white">❌ KHÔNG ĐƯỢC DUYỆT</span>';
+            const rejectWhy = item.decisionReason ? `<div class="mt-1 font-semibold text-red-800">Lý do: ${Utils.escapeHtml(item.decisionReason)}</div>` : '';
+            guideHtml = `<div class="text-[11px] text-red-700 mt-1.5">${rejectWhy}<div class="mt-0.5">⚠️ Bạn <strong>KHÔNG được nghỉ ca này</strong>. Tự ý nghỉ sẽ tính Nghỉ không phép (Pending lương & trừ 280.000đ).</div></div>`;
+          }
+
+          return `
+            <div class="p-3.5 rounded-2xl border ${cardClass} text-xs space-y-1.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="font-bold text-slate-900">
+                  📅 Ngày nghỉ: <span class="font-mono text-agari-red">${Utils.escapeHtml(item.date || '')}</span>
+                  ${item.shiftId ? `<span class="ml-1.5 text-[11px] font-mono text-slate-600">(${Utils.escapeHtml(item.shiftId)})</span>` : ''}
+                </div>
+                ${badgeHtml}
+              </div>
+              <div class="text-slate-700"><strong>Lý do:</strong> ${Utils.escapeHtml(item.reason || '—')}</div>
+              <div class="text-[11px] text-slate-500 font-mono">🕒 Gửi lúc: ${Utils.escapeHtml(item.ts || '')} • ${Utils.escapeHtml(item.empName || cleanEmpId)}</div>
+              ${item.evidenceUrl ? `<div><a href="${Utils.escapeHtml(item.evidenceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-teal-700 hover:underline">🖼️ Xem ảnh chứng từ đã gửi</a></div>` : ''}
+              ${guideHtml}
+            </div>
+          `;
+        }).join('');
+      }
+    } catch (err) {
+      if (container) {
+        container.innerHTML = `<div class="p-4 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">Lỗi tra cứu: ${Utils.escapeHtml(err.message)}</div>`;
+      }
     }
   },
 
