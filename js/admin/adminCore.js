@@ -258,6 +258,8 @@ const AdminCore = {
       window.AdminSalary?.loadSalaryData();
     } else if (tabId === 'tabAnnouncements') {
       window.AdminAnnouncements?.loadData();
+    } else if (tabId === 'tabLeaveApproval') {
+      window.AdminLeaveApproval?.loadData();
     }
   }
 };

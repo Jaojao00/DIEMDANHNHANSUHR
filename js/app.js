@@ -35,6 +35,7 @@ const App = {
     safeInit('RegApp', () => typeof RegApp !== 'undefined' && RegApp.init && RegApp.init());
     safeInit('AnnouncementsModule', () => typeof AnnouncementsModule !== 'undefined' && AnnouncementsModule.init && AnnouncementsModule.init());
     safeInit('AdminAnnouncements', () => typeof AdminAnnouncements !== 'undefined' && AdminAnnouncements.init && AdminAnnouncements.init());
+    safeInit('AdminLeaveApproval', () => typeof AdminLeaveApproval !== 'undefined' && AdminLeaveApproval.init && AdminLeaveApproval.init());
 
     // Khởi tạo popup thông báo chào mừng & giới thiệu hệ thống mới
     this.initWelcomeNotice();

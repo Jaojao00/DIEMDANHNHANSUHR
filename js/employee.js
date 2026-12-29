@@ -630,22 +630,68 @@ const EmployeeModule = {
       }
     }
 
-    // Kiểm tra khung giờ xin nghỉ: Từ 06:00 đến 18:00 hàng ngày
+    // Kiểm tra quy định xin nghỉ chặt chẽ (Nghỉ có kế hoạch trước 1 ngày HOẶC đột xuất trước 6 tiếng + chứng từ)
+    const evidenceInput = form.querySelector('input[name="evidenceFile"]');
+    const evidenceFile = evidenceInput && evidenceInput.files && evidenceInput.files[0] ? evidenceInput.files[0] : null;
     const currentMinutes = Utils.getVNMinutesInDay();
-    const startMinutes = 6 * 60;  // 06:00 (360 phút)
-    const endMinutes = 18 * 60;   // 18:00 (1080 phút)
-    if (currentMinutes < startMinutes || currentMinutes > endMinutes) {
+
+    if (offDate < todayVN) {
       Utils.showAlert(
-        'Cổng Xin Nghỉ Đã Khóa',
-        'Hệ thống chỉ tiếp nhận đơn xin nghỉ (xin off) từ 06:00 đến 18:00 hàng ngày. Sau 18:00 hệ thống đã tự động khóa cổng. Vui lòng liên hệ trực tiếp Quản lý kho để báo cáo trường hợp đột xuất!',
+        '🚫 Hệ Thống Tự Động Từ Chối',
+        'Ngày xin nghỉ đã qua. Không thể gửi đơn cho ngày trong quá khứ!',
+        'error'
+      );
+      return;
+    }
+
+    if (offDate === todayVN) {
+      // Nghỉ đột xuất trong ngày: kiểm tra mốc 6 tiếng trước giờ chốt chấm công/vào ca
+      const deadlineMin = targetShift.startsWith('22:00') ? (16 * 60) : (12 * 60);
+      const deadlineLabel = targetShift.startsWith('22:00') ? '16:00' : '12:00';
+      if (currentMinutes > deadlineMin) {
+        Utils.showAlert(
+          '🚫 Hệ Thống Tự Động Từ Chối (Quá Hạn)',
+          `Theo Nội quy AGARI HR, đơn xin nghỉ đột xuất cho ca <strong>${targetShift}</strong> bắt buộc gửi <strong>trước 6 tiếng (${deadlineLabel})</strong>.<br/><br/>Hiện đã quá hạn tiếp nhận. Nếu tự ý nghỉ sẽ bị tính <strong>Nghỉ không phép (Pending lương & trừ 280.000đ)</strong>!`,
+          'error'
+        );
+        return;
+      }
+
+      if (!evidenceFile) {
+        Utils.showAlert(
+          '🚫 Thiếu Chứng Từ Bắt Buộc',
+          'Đơn xin nghỉ đột xuất trong ngày <strong>BẮT BUỘC phải tải lên ảnh chứng từ xác thực</strong> (giấy khám bệnh, đơn thuốc có ngày hôm nay, giấy bệnh viện hoặc ảnh sự cố thực tế). Vui lòng đính kèm ảnh rồi gửi lại!',
+          'warning'
+        );
+        return;
+      }
+    }
+
+    // Kiểm tra lý do hợp lệ
+    const cleanReasonLower = reason.toLowerCase().trim();
+    const invalidVague = ['bận', 'ban', 'mệt', 'met', 'ngủ quên', 'ngu quen', 'việc riêng', 'viec rieng', 'bận việc', 'ban viec', 'bận việc riêng', 'ban viec rieng', 'không thích', 'khong thich', 'kẹt xe', 'ket xe', 'lười', 'luoi', 'nghỉ', 'nghi', 'off', 'xin off', 'xin nghỉ', 'xin nghi'];
+    if (reason.length < 6 || (invalidVague.includes(cleanReasonLower) && !evidenceFile)) {
+      Utils.showAlert(
+        '🚫 Lý Do Không Hợp Lệ',
+        'Vui lòng ghi rõ lý do cụ thể (không chấp nhận lý do chung chung như "bận", "mệt", "việc riêng" khi không có chứng từ).',
         'warning'
       );
       return;
     }
 
-    Utils.showLoading('Đang ghi nhận đơn xin nghỉ...');
+    Utils.showLoading(evidenceFile ? 'Đang nén ảnh chứng từ & gửi đơn chờ Quản lý duyệt...' : 'Đang gửi đơn xin nghỉ chờ Quản lý duyệt...');
 
     try {
+      let evidenceBase64 = '';
+      if (evidenceFile && typeof Utils.compressImage === 'function') {
+        try {
+          const compressed = await Utils.compressImage(evidenceFile);
+          if (compressed && compressed.base64) evidenceBase64 = compressed.base64;
+        } catch (imgErr) {
+          console.warn('[Employee] compressImage error:', imgErr);
+        }
+      }
+
       const res = await DataManager.callApi('request', {
         type: 'XIN_OFF',
         empId: cleanEmpId,
@@ -656,48 +702,27 @@ const EmployeeModule = {
         reason: reason,
         shift: targetShift,
         targetShift: targetShift,
+        evidenceBase64: evidenceBase64,
+        driveFolderId: CONFIG.GDRIVE_FOLDER_ID,
         timestamp: Utils.getCurrentVNTime()
       });
 
       Utils.hideLoading();
 
       if (res && res.success) {
-        // Cập nhật trạng thái trong LocalStorage & Firebase nếu là hôm nay
-        const todayStr = Utils.formatDateISO();
-        if (offDate === todayStr) {
-          const shiftId = targetShift;
-          const roster = DataManager.getCachedRoster(shiftId);
-          if (roster && Array.isArray(roster) && roster.length > 0) {
-            const target = roster.find((emp) => Utils.isIdMatch(emp.id, empId) || Utils.isIdMatch(emp.cccd, empId) || emp.phone === phone);
-            if (target) {
-              target.status = 'off';
-              target.note = reason;
-              if (!target.positions) target.positions = {};
-              target.positions['NOTE'] = reason;
-              DataManager.saveCachedRoster(shiftId, roster);
-              if (DataManager.state.currentShift === shiftId) {
-                DataManager.state.roster = roster;
-                DataManager.recalculateStats();
-              }
-            }
-          }
-
-          if (typeof FirebaseService !== 'undefined' && FirebaseService.isInitialized) {
-            FirebaseService.recordCheckinRealtime(shiftId, {
-              id: cleanEmpId,
-              name: empName,
-              phone: phone,
-              status: 'off',
-              note: reason
-            }).catch(() => {});
-          }
-        }
-
-        Utils.showAlert('Gửi đơn thành công', `Đơn xin nghỉ ca ${targetShift} ngày ${offDate} đã được ghi nhận vào hệ thống và đồng bộ.`, 'success');
+        Utils.showAlert(
+          'Đã Gửi Đơn (Chờ Quản Lý Duyệt)',
+          `Đơn xin nghỉ ca <strong>${targetShift}</strong> ngày <strong>${offDate}</strong> đã được tiếp nhận và đang ở trạng thái <strong>CHỜ DUYỆT</strong>.<br/><br/><span style="color:#b91c1c;font-weight:700;">Lưu ý:</span> Đơn chỉ có hiệu lực khi Quản lý bấm <strong>ĐÃ DUYỆT</strong> trên hệ thống!`,
+          'success'
+        );
         form.reset();
         window.App?.closeModal('modalXinOff');
       } else {
-        Utils.showAlert('Lỗi', res.message || res.error || 'Không thể lưu đơn xin nghỉ.', 'error');
+        Utils.showAlert(
+          res && res.autoRejected ? '🚫 Hệ Thống Tự Động Từ Chối' : 'Lỗi',
+          (res && (res.error || res.message)) || 'Không thể lưu đơn xin nghỉ.',
+          'error'
+        );
       }
     } catch (err) {
       Utils.hideLoading();

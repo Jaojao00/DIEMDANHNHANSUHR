@@ -290,7 +290,25 @@ function handleRequest(data, shiftId, sheet) {
       }
     }
 
-    // Thêm bản ghi vào sheet XIN_OFF
+    // Upload ảnh chứng từ lên Google Drive nếu nhân sự có đính kèm
+    var evidenceUrl = (data.evidenceUrl || "").toString().trim();
+    if (!evidenceUrl && data.evidenceBase64 && typeof _uploadLeaveEvidenceToDrive === "function") {
+      evidenceUrl = _uploadLeaveEvidenceToDrive(data.evidenceBase64, reqEmpId, data.driveFolderId);
+    }
+
+    // Tự động kiểm tra quy định nội quy AGARI HR
+    var policyCheck = (typeof _evaluateLeavePolicy === "function")
+      ? _evaluateLeavePolicy(reqType, compReqDate, reqTargetShift, reqReason, evidenceUrl, new Date())
+      : { valid: true, summary: "" };
+
+    var initialStatus = policyCheck.valid ? "CHỜ DUYỆT" : "TỰ ĐỘNG TỪ CHỐI";
+    var initialDecisionNote = policyCheck.valid ? "" : policyCheck.summary;
+
+    if (typeof _ensureXinOffExtendedHeaders === "function") {
+      _ensureXinOffExtendedHeaders(reqSheet);
+    }
+
+    // Thêm bản ghi vào sheet XIN_OFF (luôn lưu lại lịch sử kể cả đơn tự động từ chối để đối chiếu)
     reqSheet.appendRow([
       reqTimestamp,
       reqEmpId,
@@ -300,135 +318,28 @@ function handleRequest(data, shiftId, sheet) {
       reqReason,
       reqDate,
       reqNote,
-      reqTargetShift
+      reqTargetShift,
+      initialStatus,
+      evidenceUrl,
+      initialDecisionNote
     ]);
 
-    // 1. TỰ ĐỘNG CẬP NHẬT TRẠNG THÁI "OFF" TRONG SHEET CA LÀM VIỆC (NẾU XIN OFF)
-    if (reqType === "XIN OFF") {
-      var allSheets = reqSs.getSheets();
-      var searchId = reqEmpId.toLowerCase();
-
-      for (var s = 0; s < allSheets.length; s++) {
-        var sName = allSheets[s].getName();
-        var isTargetMatch = true;
-        if (reqTargetShift && reqTargetShift !== "ALL") {
-          var cleanTarget = reqTargetShift.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-          var cleanSheet = sName.replace(/^Ca_/i, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-          if (cleanSheet !== cleanTarget) {
-            isTargetMatch = false;
-          }
-        }
-        if (sName.indexOf("Ca_") === 0 && isTargetMatch) {
-          var dataRange = allSheets[s].getDataRange();
-          var values = dataRange.getValues();
-          if (values.length > 1) {
-            var headers = values[0];
-            var statusCol = headers.indexOf("Trạng Thái") !== -1 ? headers.indexOf("Trạng Thái") + 1 : headers.length - 2;
-            var timeCol = headers.indexOf("Thời Gian") !== -1 ? headers.indexOf("Thời Gian") + 1 : headers.length - 1;
-            var phoneCol = headers.indexOf("SĐT") !== -1 ? headers.indexOf("SĐT") + 1 : headers.length;
-            var noteCol = headers.indexOf("Ghi Chú") !== -1 ? headers.indexOf("Ghi Chú") + 1 : headers.length - 3;
-
-            var hasUpdate = false;
-            for (var r = 1; r < values.length; r++) {
-              var empIdInSheet = (values[r][1] || "").toString().toLowerCase().trim();
-              var empNameInSheet = (values[r][2] || "").toString().toLowerCase().trim();
-
-              if (empIdInSheet === searchId || (empNameInSheet && empNameInSheet === reqEmpName.toLowerCase())) {
-                var currentStatus = (values[r][statusCol - 1] || "").toString().toLowerCase();
-                if (currentStatus !== "confirmed") {
-                  values[r][statusCol - 1] = "off";
-                  values[r][timeCol - 1] = reqTimestamp;
-                  if (reqReason) values[r][noteCol - 1] = reqReason;
-                  if (reqPhone) values[r][phoneCol - 1] = reqPhone;
-                  hasUpdate = true;
-                }
-              }
-            }
-            if (hasUpdate) {
-              dataRange.setValues(values);
-            }
-          }
-        }
-      }
+    // Nếu hệ thống TỰ ĐỘNG TỪ CHỐI do vi phạm quy định -> trả lỗi rõ ràng & KHÔNG chuyển trạng thái OFF trong ca
+    if (!policyCheck.valid) {
+      return ContentService.createTextOutput(JSON.stringify({
+        success: false,
+        autoRejected: true,
+        error: "🚫 Hệ thống TỰ ĐỘNG TỪ CHỐI đơn do không đúng quy định: " + policyCheck.summary
+      })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 2. TỰ ĐỘNG THÊM VÀO SHEET CA ĐÍCH (NẾU XIN LÊN CA)
-    if (reqType === "XIN LÊN CA" && reqTargetShift) {
-      var cleanTarget = reqTargetShift.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-      var targetSheet = null;
-      var allSheetsForLen = reqSs.getSheets();
-      for (var ts = 0; ts < allSheetsForLen.length; ts++) {
-        var tsName = allSheetsForLen[ts].getName();
-        if (tsName.indexOf("Ca_") === 0 && tsName.replace(/^Ca_/i, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() === cleanTarget) {
-          targetSheet = allSheetsForLen[ts];
-          break;
-        }
-      }
-      if (!targetSheet) {
-        targetSheet = reqSs.getSheetByName("Ca_" + reqTargetShift.replace(":", "").replace("-", "_"));
-      }
-      if (targetSheet) {
-        var tDataRange = targetSheet.getDataRange();
-        var tValues = tDataRange.getValues();
-        if (tValues.length > 0) {
-          var tHeaders = tValues[0];
-          var searchTId = reqEmpId.toLowerCase();
-          var foundIndex = -1;
-
-          for (var tr = 1; tr < tValues.length; tr++) {
-            var trId = (tValues[tr][1] || "").toString().toLowerCase().trim();
-            var trName = (tValues[tr][2] || "").toString().toLowerCase().trim();
-            if (trId === searchTId || (trName && trName === reqEmpName.toLowerCase())) {
-              foundIndex = tr;
-              break;
-            }
-          }
-
-          var tNoteIndex = tHeaders.indexOf("Ghi Chú") !== -1 ? tHeaders.indexOf("Ghi Chú") : tHeaders.length - 4;
-          var tStatusIndex = tHeaders.indexOf("Trạng Thái") !== -1 ? tHeaders.indexOf("Trạng Thái") : tHeaders.length - 3;
-          var tTimeIndex = tHeaders.indexOf("Thời Gian") !== -1 ? tHeaders.indexOf("Thời Gian") : tHeaders.length - 2;
-          var tPhoneIndex = tHeaders.indexOf("SĐT") !== -1 ? tHeaders.indexOf("SĐT") : tHeaders.length - 1;
-
-          if (foundIndex > -1) {
-            if (tStatusIndex >= 0) {
-              var curStatus = (tValues[foundIndex][tStatusIndex] || "").toString().toLowerCase();
-              if (curStatus !== "confirmed") {
-                targetSheet.getRange(foundIndex + 1, tStatusIndex + 1).setValue("pending");
-                targetSheet.getRange(foundIndex + 1, tTimeIndex + 1).setValue(reqTimestamp);
-                if (reqNote || reqReason) {
-                  targetSheet.getRange(foundIndex + 1, tNoteIndex + 1).setValue(reqNote || reqReason);
-                }
-                if (reqPhone) {
-                  targetSheet.getRange(foundIndex + 1, tPhoneIndex + 1).setValue(reqPhone);
-                }
-              }
-            }
-          } else {
-            var newRow = new Array(tHeaders.length);
-            for (var k = 0; k < newRow.length; k++) newRow[k] = "";
-
-            newRow[0] = tValues.length; // STT
-            newRow[1] = reqEmpId;
-            newRow[2] = reqEmpName;
-            newRow[3] = data.identity || "A-OS";
-
-            for (var p = 4; p < tNoteIndex; p++) {
-              newRow[p] = "Chưa xếp";
-            }
-
-            if (tNoteIndex >= 4) {
-              newRow[tNoteIndex] = reqNote || reqReason || "Xin lên ca (A-OS)";
-              newRow[tStatusIndex] = "pending";
-              newRow[tTimeIndex] = reqTimestamp;
-              newRow[tPhoneIndex] = reqPhone;
-            }
-            targetSheet.appendRow(newRow);
-          }
-        }
-      }
-    }
-
-    return sendJsonResponse({ success: true, message: "Gửi yêu cầu " + reqType + " thành công" });
+    // Đơn hợp lệ -> Ở trạng thái CHỜ DUYỆT (Admin sẽ bấm Duyệt & Xác nhận trong tab Duyệt Nghỉ / Lên Ca để cập nhật vào ca trực)
+    return sendJsonResponse({
+      success: true,
+      status: "pending",
+      evidenceUrl: evidenceUrl,
+      message: "Đã tiếp nhận đơn " + reqType + " (Đang CHỜ QUẢN LÝ DUYỆT). Đơn chỉ có hiệu lực khi Quản lý bấm Xác Nhận!"
+    });
   } catch (reqErr) {
     return sendErrorResponse("Lỗi xử lý yêu cầu: " + reqErr.toString());
   }
@@ -441,29 +352,55 @@ function handleLoadRequests(data) {
     if (!reqSheet || reqSheet.getLastRow() <= 1) {
       return sendJsonResponse({ success: true, data: [] });
     }
-    var values = reqSheet.getDataRange().getValues();
+    var lastRow = reqSheet.getLastRow();
+    var lastCol = Math.max(reqSheet.getLastColumn(), 12);
+    var values = reqSheet.getRange(1, 1, lastRow, lastCol).getValues();
+    // Chỉ trả về tối đa 250 đơn gần nhất để tải siêu nhanh cho Admin
+    var startIdx = Math.max(1, values.length - 250);
     var result = [];
-    for (var i = 1; i < values.length; i++) {
+    for (var i = startIdx; i < values.length; i++) {
       var r = values[i];
+      if (!r[1] && !r[2]) continue;
       var rawDate = r[6];
       var dateStr = "";
+      var isoDate = "";
       if (rawDate instanceof Date) {
         dateStr = Utilities.formatDate(rawDate, CONFIG.TIMEZONE, "dd/MM/yyyy");
+        isoDate = Utilities.formatDate(rawDate, CONFIG.TIMEZONE, "yyyy-MM-dd");
       } else {
         dateStr = (rawDate || "").toString().trim();
+        var dm = dateStr.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        isoDate = dm ? (dm[3] + "-" + ("0" + dm[2]).slice(-2) + "-" + ("0" + dm[1]).slice(-2)) : dateStr;
       }
+
+      var rawTs = r[0];
+      var tsStr = (rawTs instanceof Date)
+        ? Utilities.formatDate(rawTs, CONFIG.TIMEZONE, "HH:mm:ss dd/MM/yyyy")
+        : String(rawTs || "").trim();
+
+      var rawStatus = String(r[9] || "").toUpperCase().trim();
+      var normStatus = "pending";
+      if (rawStatus.indexOf("ĐÃ DUYỆT") !== -1 || rawStatus === "APPROVED") normStatus = "approved";
+      else if (rawStatus.indexOf("TỰ ĐỘNG TỪ CHỐI") !== -1 || rawStatus === "AUTO_REJECTED") normStatus = "auto_rejected";
+      else if (rawStatus.indexOf("TỪ CHỐI") !== -1 || rawStatus === "REJECTED") normStatus = "rejected";
+
       result.push({
-        id: "REQ_" + i,
-        ts: r[0] || "",
+        id: "REQ_" + (i + 1),
+        rowIndex: i + 1,
+        ts: tsStr,
         empId: (r[1] || "").toString().toUpperCase().trim(),
         empName: r[2] || "",
         phone: r[3] || "",
         type: r[4] || "XIN OFF",
         reason: r[5] || "",
         date: dateStr,
+        isoDate: isoDate,
         note: r[7] || "",
         shiftId: r[8] || "",
-        status: "pending"
+        status: normStatus,
+        statusText: rawStatus || "CHỜ DUYỆT",
+        evidenceUrl: String(r[10] || "").trim(),
+        decisionReason: String(r[11] || "").trim()
       });
     }
     return sendJsonResponse({ success: true, data: result.reverse() });

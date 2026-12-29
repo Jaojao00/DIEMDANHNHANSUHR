@@ -10,7 +10,7 @@ function doPost(e) {
     var shiftId = data.shiftId || data.shift;
     
     // Auth Check for Admin Actions
-    var adminActions = ["save", "save_reg_config", "reset_registrations", "reset_all_shifts", "sync_roster", "get_change_requests", "approve_change_request", "reject_change_request", "get_booking", "get_admin_logs", "get_salary_list", "get_registrations"];
+    var adminActions = ["save", "save_reg_config", "reset_registrations", "reset_all_shifts", "sync_roster", "get_change_requests", "approve_change_request", "reject_change_request", "get_booking", "get_admin_logs", "get_salary_list", "get_registrations", "update_request_status", "batch_auto_reject_requests"];
     if (adminActions.indexOf(action) !== -1) {
       if (!verifyAdminToken(data.adminToken)) {
         return sendErrorResponse("Unauthorized. Vui lòng đăng nhập lại.", 401);
@@ -38,6 +38,8 @@ function doPost(e) {
       case "get_roster": return handleLoadRoster(shiftId, false);
       case "request": return handleRequest(data, shiftId, sheet);
       case "load_requests": return handleLoadRequests(data);
+      case "update_request_status": return handleUpdateRequestStatus(data);
+      case "batch_auto_reject_requests": return handleBatchAutoRejectRequests(data);
       case "get_change_requests": return handleGetChangeRequests(data, shiftId, sheet);
       case "approve_change_request": return handleApproveChangeRequest(data, shiftId, sheet);
       case "reject_change_request": return handleRejectChangeRequest(data, shiftId, sheet);

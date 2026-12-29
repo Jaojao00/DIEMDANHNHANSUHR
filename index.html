@@ -67,7 +67,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=v123" />
+  <link rel="stylesheet" href="./css/style.css?v=v124" />
 </head>
 <body class="bg-[#FAFAFA] text-slate-900 font-sans antialiased selection:bg-red-500 selection:text-white">
 
@@ -508,6 +508,11 @@
           <button data-tab="tabAnnouncements" class="admin-nav-tab px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-400 hover:bg-slate-800">
             <span>📢</span>
             <span>Thông Báo & Bình Chọn</span>
+          </button>
+          <button data-tab="tabLeaveApproval" class="admin-nav-tab px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-400 hover:bg-slate-800 whitespace-nowrap">
+            <span>📝</span>
+            <span>Duyệt Nghỉ / Lên Ca</span>
+            <span id="badgePendingLeaveCount" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-mono rounded-full bg-amber-400 text-slate-950 font-black">0</span>
           </button>
         </nav>
       </div>
@@ -962,6 +967,100 @@
           </div>
         </div>
 
+        <!-- ==================== TAB 6: DUYỆT XIN NGHỈ / XIN LÊN CA ==================== -->
+        <div id="tabLeaveApproval" class="admin-tab-pane space-y-5 hidden">
+          <!-- KPI Thống Kê Đơn -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-[#0F172A] border border-[#1E293B] rounded-2xl p-4">
+              <div class="text-xs text-slate-400 uppercase font-semibold">Tổng Đơn Gần Nhất</div>
+              <div class="text-2xl font-black font-mono text-white mt-1" id="statLeaveTotal">0</div>
+            </div>
+            <div class="bg-[#0F172A] border border-amber-500/30 rounded-2xl p-4">
+              <div class="text-xs text-amber-400 uppercase font-semibold">⏳ Chờ Admin Duyệt</div>
+              <div class="text-2xl font-black font-mono text-amber-300 mt-1" id="statLeavePending">0</div>
+            </div>
+            <div class="bg-[#0F172A] border border-emerald-500/30 rounded-2xl p-4">
+              <div class="text-xs text-emerald-400 uppercase font-semibold">✅ Đã Duyệt</div>
+              <div class="text-2xl font-black font-mono text-emerald-400 mt-1" id="statLeaveApproved">0</div>
+            </div>
+            <div class="bg-[#0F172A] border border-red-500/30 rounded-2xl p-4">
+              <div class="text-xs text-red-400 uppercase font-semibold">🚫 Từ Chối / Tự Chặn</div>
+              <div class="text-2xl font-black font-mono text-red-400 mt-1" id="statLeaveRejected">0</div>
+            </div>
+          </div>
+
+          <!-- Bộ Lọc & Thanh Công Cụ Duyệt -->
+          <div class="bg-[#0F172A] border border-[#1E293B] rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                  <span>📝</span>
+                  <span>Quản Lý & Xét Duyệt Đơn Xin Nghỉ / Xin Lên Ca</span>
+                </h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  Hệ thống tự động chấm điểm quy định (trước 1 ngày / đột xuất trước 6 tiếng + chứng từ) và cho phép Admin bấm Duyệt hoặc Từ chối trực tiếp vào Google Sheets.
+                </p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button id="btnAutoRejectInvalidLeaves" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow transition flex items-center gap-1.5" title="Quét các đơn Chờ Duyệt vi phạm nội quy và tự động chuyển sang Tự Động Từ Chối">
+                  <span>🤖</span>
+                  <span>Tự Từ Chối Đơn Vi Phạm</span>
+                </button>
+                <button id="btnRefreshLeaveApproval" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5">
+                  <span>🔄</span>
+                  <span>Tải Lại</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-800/80">
+              <input type="text" id="leaveSearchInput" placeholder="Tìm Mã OPS, họ tên, lý do..." class="bg-[#080D1A] border border-[#1E293B] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-agari-red" />
+              <input type="date" id="leaveFilterDate" class="bg-[#080D1A] border border-[#1E293B] rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-agari-red" />
+              <select id="leaveFilterShift" class="bg-[#080D1A] border border-[#1E293B] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-agari-red">
+                <option value="all">Tất cả các ca</option>
+                <option value="18:00-22:00">18:00 - 22:00 (Ca Tối)</option>
+                <option value="22:00-06:00">22:00 - 06:00 (Ca Đêm)</option>
+              </select>
+              <select id="leaveFilterType" class="bg-[#080D1A] border border-[#1E293B] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-agari-red">
+                <option value="all">Tất cả loại đơn</option>
+                <option value="XIN OFF">Chỉ đơn Xin OFF</option>
+                <option value="XIN LÊN CA">Chỉ đơn Xin Lên Ca</option>
+              </select>
+              <select id="leaveFilterStatus" class="bg-[#080D1A] border border-[#1E293B] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-agari-red">
+                <option value="all">Tất cả trạng thái</option>
+                <option value="pending">⏳ Chờ duyệt</option>
+                <option value="approved">✅ Đã duyệt</option>
+                <option value="rejected">❌ Admin từ chối</option>
+                <option value="auto_rejected">🤖 Tự động từ chối</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bảng Danh Sách Đơn -->
+          <div class="bg-[#0F172A] border border-[#1E293B] rounded-2xl overflow-hidden shadow-xl">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-[#080D1A] text-slate-400 uppercase text-[10px] tracking-wider border-b border-[#1E293B]">
+                  <tr>
+                    <th class="p-3 text-center w-10">STT</th>
+                    <th class="p-3">Nhân Sự & Thời Gian Gửi</th>
+                    <th class="p-3">Loại / Ca & Ngày</th>
+                    <th class="p-3">Lý Do & Chứng Từ</th>
+                    <th class="p-3">Kiểm Tra Quy Định</th>
+                    <th class="p-3 text-center">Trạng Thái</th>
+                    <th class="p-3 text-center">Admin Xét Duyệt</th>
+                  </tr>
+                </thead>
+                <tbody id="adminLeaveApprovalTableBody" class="divide-y divide-slate-800/70">
+                  <tr>
+                    <td colspan="7" class="p-8 text-center text-slate-400">Đang tải danh sách đơn...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
       </div>
     </main>
   </div>
@@ -989,11 +1088,13 @@
         </div>
       </div>
 
-      <!-- Thông báo khung giờ nhận đơn -->
-      <div class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 leading-relaxed">
-        <span class="text-base flex-shrink-0">⏰</span>
-        <div>
-          <span class="font-bold">Khung giờ tiếp nhận đơn:</span> 06:00 - 18:00 hàng ngày. Sau 18:00 hệ thống tự động khóa cổng nhận đơn xin off.
+      <!-- Thông báo quy định xin nghỉ & chứng từ -->
+      <div class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-950 leading-relaxed">
+        <span class="text-base flex-shrink-0">⚠️</span>
+        <div class="space-y-1">
+          <div><span class="font-bold">Nghỉ có kế hoạch:</span> Gửi đơn <strong class="text-red-700">trước ít nhất 01 ngày làm việc</strong>.</div>
+          <div><span class="font-bold">Nghỉ đột xuất trong ngày:</span> Phải báo <strong class="text-red-700">trước tối thiểu 6 tiếng</strong> trước giờ chốt chấm công (Ca 18h → trước <strong>12:00</strong>; Ca 22h → trước <strong>16:00</strong>) và <strong class="text-red-700">BẮT BUỘC đính kèm ảnh chứng từ</strong>.</div>
+          <div class="text-[11px] text-amber-800">• Đơn sai thời hạn, thiếu chứng từ hoặc lý do không rõ ràng sẽ bị <strong>Hệ thống TỰ ĐỘNG TỪ CHỐI</strong>. Đơn chỉ có hiệu lực khi Quản lý bấm <strong>ĐÃ DUYỆT</strong>.</div>
         </div>
       </div>
 
@@ -1023,11 +1124,16 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Lý do xin nghỉ:</label>
-          <textarea name="reason" rows="3" placeholder="Ghi rõ lý do xin nghỉ..." required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm focus:border-agari-red focus:outline-none"></textarea>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Lý do xin nghỉ: <span class="text-red-500">*</span></label>
+          <textarea name="reason" rows="3" placeholder="Ghi rõ lý do cụ thể (không chấp nhận lý do chung chung như 'bận', 'mệt', 'việc riêng')..." required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm focus:border-agari-red focus:outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ảnh chứng từ / minh chứng <span class="text-red-600">(Bắt buộc nếu nghỉ đột xuất trong ngày)</span>:</label>
+          <input type="file" name="evidenceFile" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-red-50 file:text-agari-red hover:file:bg-red-100 border border-slate-300 rounded-xl p-1.5 bg-slate-50 cursor-pointer" />
+          <p class="text-[11px] text-slate-500 mt-1">Chụp rõ giấy khám bệnh, đơn thuốc có ngày hôm nay, giấy bệnh viện hoặc minh chứng sự cố thực tế.</p>
         </div>
         <button type="submit" class="w-full py-3 rounded-xl bg-agari-red hover:bg-agari-red-dark text-white font-bold text-sm shadow transition">
-          Gửi Đơn Xin Nghỉ
+          Gửi Đơn Xin Nghỉ (Chờ Quản Lý Duyệt)
         </button>
       </form>
     </div>
@@ -1483,32 +1589,83 @@
     </div>
   </div>
 
-  <!-- MODAL 8: NỘI QUY CÔNG TY -->
+  <!-- MODAL 8: NỘI QUY CÔNG TY (CHẶT CHẼ - KHÔNG KẼ HỞ) -->
   <div id="modalNoiQuy" class="custom-modal-backdrop">
-    <div class="custom-modal-content p-6">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-          <span>📖</span> Nội Quy & Quy Định Vận Hành AGARI HR
-        </h3>
+    <div class="custom-modal-content !max-w-2xl p-5 sm:p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span>📖</span> Nội Quy & Quy Chế Vận Hành Bắt Buộc – AGARI HR
+          </h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Áp dụng cho toàn thể nhân sự OS / BPO / S-BPO tại Kho SW SOC Bình Minh</p>
+        </div>
         <button data-close-modal="modalNoiQuy" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
       </div>
 
-      <div class="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed max-h-96 overflow-y-auto pr-2">
-        <div class="p-3 bg-red-50 rounded-xl border border-red-200 text-red-900">
-          <strong class="font-bold block mb-1">1. Quy định Điểm Danh & Trang Phục:</strong>
-          • Bắt buộc mặc áo đồng phục AGARI / Shopee Xpress và đeo thẻ nhân viên trước khi vào kho.<br />
-          • Có mặt trước giờ ca trực 15 phút để điểm danh và nhận phân bổ vị trí làm việc.
+      <div class="space-y-3.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed max-h-[68vh] overflow-y-auto pr-2">
+        <!-- Điều 1 -->
+        <div class="p-3.5 bg-red-50/90 rounded-2xl border border-red-200 text-red-950">
+          <strong class="font-extrabold text-red-800 block mb-1.5">1. Quy Định Trang Phục & An Toàn Kho (Bắt Buộc 100%):</strong>
+          <ul class="space-y-1 list-disc pl-4">
+            <li>Trước khi bước vào cổng kho bắt buộc trang bị đầy đủ <strong>03 món</strong>: <strong>Áo phản quang</strong> công ty cấp, <strong>Thẻ nhân viên</strong>, và <strong>Giày hoặc dép bít mũi</strong> <em>(nghiêm cấm dép lê, dép kẹp, giày hở mũi)</em>.</li>
+            <li>Thiếu bất kỳ 1 trong 3 trang bị trên: <strong>Từ chối cho vào ca và tính Nghỉ không phép</strong> (không giải quyết ngoại lệ).</li>
+            <li><strong>Nghiêm cấm mùi rượu/bia</strong> khi vào ca (lập biên bản, phạt 1 ngày công & cắt lịch 1 tuần). <strong>Tuyệt đối không hút thuốc</strong> trong kho hoặc nhà vệ sinh kho (OFF mã ngay lập tức + truy thu đền bù <strong>5.000.000đ/nhân sự</strong>).</li>
+            <li>Không mang tư trang vào khu vực làm việc, không ngồi lên băng chuyền, không ngồi/nằm trong thùng xe, không đùa giỡn gây ứ hàng trên chuyền (vi phạm trừ 1 ngày công).</li>
+          </ul>
         </div>
-        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-800">
-          <strong class="font-bold block mb-1">2. Quy chế Báo Nghỉ & Thế Ca:</strong>
-          • Báo nghỉ trước ít nhất 4 tiếng để Admin kịp điều phối nhân sự thay thế.<br />
-          • Nghiêm cấm tự ý bỏ ca không báo trước (bị đình chỉ công tác 7 ngày).
+
+        <!-- Điều 2 -->
+        <div class="p-3.5 bg-amber-50/90 rounded-2xl border border-amber-200 text-amber-950">
+          <strong class="font-extrabold text-amber-900 block mb-1.5">2. Điểm Danh & Chấm Công Đúng Giờ (Không Đi Trễ – Không Về Sớm):</strong>
+          <ul class="space-y-1 list-disc pl-4">
+            <li>Có mặt tại kho <strong>trước giờ vào ca 15–20 phút</strong> để thực hiện <strong>Điểm danh trên Web AGARI HR</strong> và chấm công đúng giờ.</li>
+            <li><strong>Không đi trễ, không về sớm</strong>, không tự ý rời vị trí hoặc tự ý đổi vị trí làm việc khi chưa có lệnh của Quản lý/Sup/Lead (tự ý đổi vị trí trừ 1 ngày công).</li>
+            <li><strong>Chế tài đi trễ:</strong> Lần 1 nhắc nhở lập biên bản • Lần 2 phạt <strong>1 ngày công + biên bản</strong> • Lần 3 phạt <strong>1 ngày công + ngưng hợp tác</strong>.</li>
+            <li><strong>Tự ý bỏ về giữa ca (OS):</strong> Trừ <strong>140.000đ/lần</strong> (chỉ xem xét về giữa ca khi gia đình có tang chế/cấp cứu nhập viện có ảnh xác minh). Vi phạm giờ nghỉ giữa ca 45 phút / rời vị trí sớm: OS trừ <strong>280.000đ/lần</strong>, BPO trừ <strong>300.000đ/lần</strong>.</li>
+          </ul>
+        </div>
+
+        <!-- Điều 3 -->
+        <div class="p-3.5 bg-blue-50/90 rounded-2xl border border-blue-200 text-slate-800">
+          <strong class="font-extrabold text-blue-900 block mb-1.5">3. Quy Định Xin Nghỉ (Xin Off) & Chứng Từ Bắt Buộc:</strong>
+          <ul class="space-y-1 list-disc pl-4">
+            <li><strong>Nghỉ có kế hoạch:</strong> Bắt buộc gửi đơn trên hệ thống <strong>trước ít nhất 01 ngày làm việc</strong> (trước 23:59 ngày hôm trước).</li>
+            <li><strong>Nghỉ đột xuất (bất khả kháng trong ngày):</strong> Phải gửi đơn <strong>trước tối thiểu 06 tiếng trước giờ kết thúc chấm công/vào ca</strong> <em>(Ca Tối 18h → hạn chót <strong>12:00</strong>; Ca Đêm 22h → hạn chót <strong>16:00</strong>)</em> <strong>VÀ BẮT BUỘC đính kèm ảnh chứng từ xác thực</strong> (giấy khám bệnh/đơn thuốc ghi rõ ngày hôm nay, giấy bệnh viện, hình ảnh hiện trường sự cố/tang chế có thời gian).</li>
+            <li><strong>Hệ thống TỰ ĐỘNG TỪ CHỐI</strong> các đơn: gửi quá hạn 6 tiếng, thiếu ảnh chứng từ khi nghỉ đột xuất, hoặc lý do chung chung/không chính đáng <em>("bận việc riêng", "mệt", "ngủ quên", "kẹt xe"...)</em>.</li>
+            <li><strong>Nguyên tắc hiệu lực:</strong> Đơn Xin Off <strong>CHỈ HỢP LỆ KHI QUẢN LÝ BẤM "ĐÃ DUYỆT"</strong> trên hệ thống. Tự ý nghỉ khi đơn đang <em>Chờ duyệt</em> hoặc <em>Bị từ chối</em> đều bị xử lý là <strong>Nghỉ không phép</strong>.</li>
+          </ul>
+        </div>
+
+        <!-- Điều 4 -->
+        <div class="p-3.5 bg-rose-950 text-rose-50 rounded-2xl border border-rose-800">
+          <strong class="font-extrabold text-amber-300 block mb-1.5">4. Chế Tài Nghỉ Không Phép & Nghỉ Ngang (Quy Định Lương):</strong>
+          <ul class="space-y-1 list-disc pl-4">
+            <li><strong>Nghỉ không phép</strong> (không gửi đơn, tự ý bỏ ca, hoặc tự ý nghỉ khi đơn chưa được duyệt/bị từ chối): <strong class="text-amber-300">PENDING (TẠM GIỮ) LƯƠNG</strong> để xử lý kỷ luật, cắt lịch làm việc 2 tuần và khấu trừ <strong>280.000đ/trường hợp</strong>.</li>
+            <li><strong>Nghỉ ngang</strong> (tự ý bỏ việc không hoàn tất lịch đã đăng ký/không bàn giao): <strong class="text-amber-300">KHÔNG THANH TOÁN LƯƠNG</strong> toàn bộ các ngày làm việc trước đó theo cam kết hợp tác.</li>
+          </ul>
+        </div>
+
+        <!-- Điều 5 -->
+        <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-slate-800">
+          <strong class="font-extrabold text-slate-900 block mb-1.5">5. Quy Trình Vận Hành Chuẩn Trên Hệ Thống AGARI HR:</strong>
+          <ul class="space-y-1 list-disc pl-4">
+            <li><strong>Quy trình Điểm danh hằng ngày:</strong> Mở web → Chọn đúng ca trực (<code>18:00-22:00</code> / <code>22:00-06:00</code>) → Nhập chính xác <strong>Mã OPS</strong> → Bấm xác nhận đúng khung giờ trước khi vào kho.</li>
+            <li><strong>Quy trình Đăng ký lịch làm việc:</strong> Thực hiện đủ <strong>4 bước</strong> theo chu kỳ <code>1–15</code> và <code>16–31</code> (Điền thông tin → Chọn ca → Chọn ngày Đi làm/Nghỉ → Xác nhận gửi). Kiểm tra lại tại mục <em>Lịch Đã Đăng Ký</em>.</li>
+            <li><strong>Quy trình Xin Nghỉ / Xin Lên Ca:</strong> Gửi đơn trực tiếp trên web (đính kèm ảnh chứng từ nếu nghỉ đột xuất) → Chờ Quản lý duyệt xác nhận mới có hiệu lực.</li>
+            <li><strong>Quy trình Cấp đổi Áo/Thẻ, Dư vé & Tra cứu/Khiếu nại Lương:</strong> Gửi yêu cầu đúng biểu mẫu trên web kèm ảnh chụp rõ ràng để HR đối chiếu và xử lý trong kỳ.</li>
+          </ul>
+        </div>
+
+        <!-- Điều khoản chốt -->
+        <div class="p-3 bg-slate-900 text-slate-200 rounded-xl border border-slate-700 text-[11px] leading-relaxed">
+          <strong class="text-white">⚖️ ĐIỀU KHOẢN HIỆU LỰC BẮT BUỘC:</strong> Nhân sự tham gia đăng ký lịch và làm việc tại kho SW SOC mặc nhiên xác nhận đã đọc, hiểu và chấp hành vô điều kiện toàn bộ nội quy trên. <strong>Dữ liệu dấu thời gian trên hệ thống AGARI HR, Google Sheets và máy chấm công kho là căn cứ duy nhất để xét duyệt, xử phạt và quyết toán lương</strong> — không giải quyết khiếu nại hoặc tranh cãi bằng lời nói không có chứng từ hợp lệ.
         </div>
       </div>
 
-      <div class="mt-4 pt-3 border-t border-slate-100 text-right">
-        <button data-close-modal="modalNoiQuy" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">
-          Đã Nắm Rõ Quy Định
+      <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+        <span class="text-[11px] text-slate-500 font-medium">📞 Hỗ trợ khẩn cấp: <strong class="text-slate-700">0586.482.344</strong></span>
+        <button data-close-modal="modalNoiQuy" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow">
+          ✓ Tôi Đã Đọc & Chấp Hành Quy Định
         </button>
       </div>
     </div>
@@ -2156,22 +2313,23 @@
   </div>
 
   <!-- Javascript Modules (Tuân thủ cấu trúc & Cache-Busting Versioning v92) -->
-  <script src="./js/config.js?v=v123"></script>
-  <script src="./js/utils.js?v=v123"></script>
-  <script src="./js/firebaseInit.js?v=v123"></script>
-  <script src="./js/dataManager.js?v=v123"></script>
-  <script src="./js/employee.js?v=v123"></script>
-  <script src="./js/admin/adminCore.js?v=v123"></script>
-  <script src="./js/admin/adminUI.js?v=v123"></script>
-  <script src="./js/admin/adminSalary.js?v=v123"></script>
-  <script src="./js/admin/adminBooking.js?v=v123"></script>
-  <script src="./js/admin/adminRequests.js?v=v123"></script>
-  <script src="./js/admin/adminRegistration.js?v=v123"></script>
-  <script src="./js/admin/adminManager.js?v=v123"></script>
-  <script src="./js/registration/regAPI.js?v=v123"></script>
-  <script src="./js/registration/regApp.js?v=v123"></script>
-    <script src="./js/announcements.js?v=v123"></script>
-  <script src="./js/admin/adminAnnouncements.js?v=v123"></script>
-  <script src="./js/app.js?v=v123"></script>
+  <script src="./js/config.js?v=v124"></script>
+  <script src="./js/utils.js?v=v124"></script>
+  <script src="./js/firebaseInit.js?v=v124"></script>
+  <script src="./js/dataManager.js?v=v124"></script>
+  <script src="./js/employee.js?v=v124"></script>
+  <script src="./js/admin/adminCore.js?v=v124"></script>
+  <script src="./js/admin/adminUI.js?v=v124"></script>
+  <script src="./js/admin/adminSalary.js?v=v124"></script>
+  <script src="./js/admin/adminBooking.js?v=v124"></script>
+  <script src="./js/admin/adminRequests.js?v=v124"></script>
+  <script src="./js/admin/adminRegistration.js?v=v124"></script>
+  <script src="./js/admin/adminManager.js?v=v124"></script>
+  <script src="./js/registration/regAPI.js?v=v124"></script>
+  <script src="./js/registration/regApp.js?v=v124"></script>
+    <script src="./js/announcements.js?v=v124"></script>
+  <script src="./js/admin/adminAnnouncements.js?v=v124"></script>
+  <script src="./js/admin/adminLeaveApproval.js?v=v124"></script>
+  <script src="./js/app.js?v=v124"></script>
 </body>
 </html>
