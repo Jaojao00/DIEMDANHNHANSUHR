@@ -67,7 +67,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=v127" />
+  <link rel="stylesheet" href="./css/style.css?v=v128" />
 </head>
 <body class="bg-[#FAFAFA] text-slate-900 font-sans antialiased selection:bg-red-500 selection:text-white">
 
@@ -103,7 +103,7 @@
     </header>
 
     <!-- Hero Banner & Đồng Hồ Thời Gian Thực -->
-    <section class="bg-gradient-to-b from-[#D90012] via-[#E63C1E] to-[#FAFAFA] pt-6 pb-12 text-white">
+    <section class="bg-gradient-to-b from-[#D90012] via-[#E63C1E] to-[#FAFAFA] pt-4 pb-10 sm:pt-6 sm:pb-12 text-white">
       <div class="container-breakout text-center">
         <!-- Badge địa bàn -->
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur border border-white/25 text-xs font-bold text-agari-yellow uppercase tracking-wider mb-3">
@@ -286,67 +286,80 @@
           <span>THÔNG TIN BỔ SUNG</span>
         </h3>
 
-        <!-- Hàng riêng cho Đăng Ký Lịch Làm Việc -->
-        <div class="mb-4">
-          <button data-open-modal="modalDangKyLich" class="w-full bg-gradient-to-r from-purple-50 via-white to-red-50/70 hover:from-purple-100/80 hover:to-red-50 border-2 border-purple-200 hover:border-agari-red p-4 sm:p-5 rounded-2xl shadow-sm hover:shadow-md transition text-left group flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
-              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl sm:text-3xl group-hover:scale-110 transition flex-shrink-0 shadow-sm">
+        <!-- Hàng riêng cho Đăng Ký Lịch Làm Việc (Tối ưu Mobile & Desktop) -->
+        <div class="mb-3.5 sm:mb-4">
+          <button data-open-modal="modalDangKyLich" class="w-full bg-gradient-to-r from-purple-50 via-white to-red-50/70 hover:from-purple-100/80 hover:to-red-50 border-2 border-purple-200 hover:border-agari-red p-3.5 sm:p-5 rounded-2xl shadow-sm hover:shadow-md transition text-left group flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl sm:text-3xl group-hover:scale-110 transition flex-shrink-0 shadow-sm">
                 📋
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-extrabold text-slate-900 text-base sm:text-lg group-hover:text-agari-red transition">Đăng Ký Lịch Làm Việc</span>
+                  <span class="font-extrabold text-slate-900 text-sm sm:text-lg group-hover:text-agari-red transition">Đăng Ký Lịch Làm Việc</span>
                   <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">4 Bước Nhanh</span>
                 </div>
-                <div class="text-xs sm:text-sm text-slate-500 mt-0.5">Chu kỳ 1-15 & 16-31 • Điền thông tin → Chọn ca → Chọn ngày → Xác nhận</div>
+                <div class="text-[11px] sm:text-sm text-slate-500 mt-0.5 leading-snug">Chu kỳ 1-15 & 16-31 • Thông tin → Chọn ca → Chọn ngày → Xác nhận</div>
               </div>
             </div>
-            <div class="px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-agari-red group-hover:bg-agari-red-dark text-white font-bold text-xs sm:text-sm shadow transition flex-shrink-0 whitespace-nowrap">
-              Đăng Ký →
+            <div class="w-full sm:w-auto text-center px-4 py-2.5 sm:px-5 sm:py-2.5 rounded-xl bg-agari-red group-hover:bg-agari-red-dark text-white font-bold text-xs sm:text-sm shadow transition flex-shrink-0 whitespace-nowrap">
+              Đăng Ký Ngay →
             </div>
           </button>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
           <!-- Xin Nghỉ / Xin Off -->
-          <button id="btnOpenXinOff" data-open-modal="modalXinOff" class="relative bg-white hover:bg-red-50/50 border border-slate-200 hover:border-red-300 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32">
-            <span id="badgeXinOffLock" class="hidden absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 text-[10px] font-bold">
+          <button id="btnOpenXinOff" data-open-modal="modalXinOff" class="relative bg-white hover:bg-red-50/50 border border-slate-200 hover:border-red-300 p-3.5 sm:p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between min-h-[112px] sm:h-32">
+            <span id="badgeXinOffLock" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 text-[10px] font-bold">
               🔒 Tạm khóa
             </span>
-            <div class="w-10 h-10 rounded-xl bg-red-100 text-agari-red flex items-center justify-center text-xl group-hover:scale-110 transition">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-red-100 text-agari-red flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition">
               📅
             </div>
-            <div>
-              <div class="font-bold text-slate-800 text-sm group-hover:text-agari-red transition">Xin Nghỉ / Off</div>
-              <div id="subXinOffLock" class="text-[11px] text-slate-500">Báo nghỉ trước ca trực</div>
+            <div class="mt-2">
+              <div class="font-bold text-slate-800 text-[13px] sm:text-sm group-hover:text-agari-red transition">Xin Nghỉ / Off</div>
+              <div id="subXinOffLock" class="text-[11px] text-slate-500 leading-tight mt-0.5">Báo trước 1 ngày / 6h + chứng từ</div>
+            </div>
+          </button>
+
+          <!-- Tra Cứu Kết Quả Duyệt Off -->
+          <button data-open-modal="modalCheckOffStatus" class="bg-white hover:bg-teal-50/60 border border-teal-200 hover:border-teal-400 p-3.5 sm:p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between min-h-[112px] sm:h-32">
+            <div class="flex items-center justify-between w-full">
+              <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition">
+                📋
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 border border-teal-200">14h–18h</span>
+            </div>
+            <div class="mt-2">
+              <div class="font-bold text-slate-800 text-[13px] sm:text-sm group-hover:text-teal-700 transition">Kết Quả Duyệt Off</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">Nhập Mã OPS kiểm tra đơn</div>
             </div>
           </button>
 
           <!-- Xin Lên Ca (Thế Ca / Tăng Cường) -->
-          <button data-open-modal="modalXinLenCa" class="bg-white hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32">
-            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl group-hover:scale-110 transition">
+          <button data-open-modal="modalXinLenCa" class="bg-white hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 p-3.5 sm:p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between min-h-[112px] sm:h-32">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition">
               🚀
             </div>
-            <div>
-              <div class="font-bold text-slate-800 text-sm group-hover:text-emerald-600 transition">Xin Lên Ca</div>
-              <div class="text-[11px] text-slate-500">Thế ca, làm bù (A-OS)</div>
+            <div class="mt-2">
+              <div class="font-bold text-slate-800 text-[13px] sm:text-sm group-hover:text-emerald-600 transition">Xin Lên Ca</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">Thế ca, làm bù (A-OS)</div>
             </div>
           </button>
 
           <!-- Cấp Thẻ Đổi Áo & Dư Vé -->
-          <button data-open-modal="modalCapDoiAoThe" id="openItemReqBtn" class="bg-white hover:bg-purple-50/50 border border-purple-200 hover:border-purple-400 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32 relative overflow-hidden">
-            <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl group-hover:scale-110 transition">
+          <button data-open-modal="modalCapDoiAoThe" id="openItemReqBtn" class="bg-white hover:bg-purple-50/50 border border-purple-200 hover:border-purple-400 p-3.5 sm:p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between min-h-[112px] sm:h-32 relative overflow-hidden">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition">
               👕
             </div>
-            <div>
-              <div class="font-bold text-slate-800 text-sm group-hover:text-purple-600 transition">Cấp phát & Dư vé</div>
-              <div class="text-[11px] text-slate-500">Đăng ký áo, thẻ hoặc báo dư vé</div>
+            <div class="mt-2">
+              <div class="font-bold text-slate-800 text-[13px] sm:text-sm group-hover:text-purple-600 transition">Cấp phát & Dư vé</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">Áo, thẻ hoặc báo dư vé</div>
             </div>
           </button>
 
-
-          <!-- Tra Cứu Bảng Lương Cá Nhân -->
-          <button data-open-modal="modalLookupSalary" class="bg-white hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32">
+          <!-- Tra Cứu Bảng Lương Cá Nhân (Đang tạm ẩn theo yêu cầu) -->
+          <button data-open-modal="modalLookupSalary" class="hidden bg-white hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32">
             <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl group-hover:scale-110 transition">
               💰
             </div>
@@ -357,63 +370,55 @@
           </button>
 
           <!-- Tra Cứu Lịch Làm Việc Đã Đăng Ký -->
-          <button data-open-modal="modalLookupSchedule" class="bg-white hover:bg-sky-50/50 border border-sky-200 hover:border-sky-400 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32 relative overflow-hidden">
+          <button data-open-modal="modalLookupSchedule" class="bg-white hover:bg-sky-50/50 border border-sky-200 hover:border-sky-400 p-3.5 sm:p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between min-h-[112px] sm:h-32 relative overflow-hidden">
             <div class="flex items-center justify-between w-full">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl group-hover:scale-110 transition">
+              <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition">
                 🔍
               </div>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">Tra cứu</span>
             </div>
-            <div>
-              <div class="font-bold text-slate-800 text-sm group-hover:text-sky-600 transition">Lịch Đã Đăng Ký</div>
-              <div class="text-[11px] text-slate-500">Xem ngày đi làm & nghỉ</div>
+            <div class="mt-2">
+              <div class="font-bold text-slate-800 text-[13px] sm:text-sm group-hover:text-sky-600 transition">Lịch Đã Đăng Ký</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">Xem ngày đi làm & nghỉ</div>
             </div>
           </button>
 
           <!-- Thông Báo & Bình Chọn -->
-          <button data-open-modal="modalAnnouncements" class="bg-white hover:bg-indigo-50/50 border border-indigo-200 hover:border-indigo-400 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32 relative overflow-hidden">
+          <button data-open-modal="modalAnnouncements" class="bg-white hover:bg-indigo-50/50 border border-indigo-200 hover:border-indigo-400 p-3.5 sm:p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between min-h-[112px] sm:h-32 relative overflow-hidden">
             <div class="flex items-center justify-between w-full">
-              <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl group-hover:scale-110 transition">
+              <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition">
                 📢
               </div>
               <span id="badgeUnreadAnnouncements" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-600 border border-red-200 hidden">Mới</span>
             </div>
-            <div>
-              <div class="font-bold text-slate-800 text-sm group-hover:text-indigo-600 transition">Thông Báo & Bình Chọn</div>
-              <div class="text-[11px] text-slate-500">Tin tức & đóng góp ý kiến</div>
+            <div class="mt-2">
+              <div class="font-bold text-slate-800 text-[13px] sm:text-sm group-hover:text-indigo-600 transition">Thông Báo & Bình Chọn</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">Tin tức & đóng góp ý kiến</div>
             </div>
           </button>
 
-          <!-- Nội Quy & Quy Định -->
-          <button data-open-modal="modalNoiQuy" class="bg-white hover:bg-slate-100 border border-slate-200 hover:border-slate-300 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl group-hover:scale-110 transition">
-              📖
-            </div>
-            <div>
-              <div class="font-bold text-slate-800 text-sm group-hover:text-slate-900 transition">Nội Quy Công Ty</div>
-              <div class="text-[11px] text-slate-500">Chế độ, thưởng phạt</div>
-            </div>
-          </button>
-
-          <!-- Tra Cứu Kết Quả Duyệt Off -->
-          <button data-open-modal="modalCheckOffStatus" class="bg-white hover:bg-teal-50/60 border border-teal-200 hover:border-teal-400 p-4 rounded-2xl shadow-sm hover:shadow transition text-left group flex flex-col justify-between h-32">
-            <div class="flex items-center justify-between w-full">
-              <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl group-hover:scale-110 transition">
-                📋
+          <!-- Nội Quy & Quy Định (Nổi bật 2 cột cân đối trên cả Mobile & Desktop) -->
+          <button data-open-modal="modalNoiQuy" class="col-span-2 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 hover:from-slate-800 hover:to-slate-900 border border-slate-700 p-4 rounded-2xl shadow-md hover:shadow-lg transition text-left group flex items-center justify-between gap-3 min-h-[88px] sm:h-32 text-white">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-white/10 text-amber-300 flex items-center justify-center text-2xl group-hover:scale-110 transition flex-shrink-0 border border-white/15">
+                📖
               </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 border border-teal-200">14h–18h</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold text-white text-sm sm:text-base">Nội Quy & Quy Chế Mới</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-400/40">Bắt buộc đọc</span>
+                </div>
+                <div class="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">Trang phục 3 món • Chấm công • Xin nghỉ kèm chứng từ • Chế tài lương</div>
+              </div>
             </div>
-            <div>
-              <div class="font-bold text-slate-800 text-sm group-hover:text-teal-700 transition">Kết Quả Duyệt Off</div>
-              <div class="text-[11px] text-slate-500">Nhập Mã OPS kiểm tra đơn</div>
-            </div>
+            <span class="text-slate-300 group-hover:translate-x-1 transition text-lg font-bold flex-shrink-0">→</span>
           </button>
         </div>
       </div>
     </main>
 
     <!-- Footer theo mẫu AGARI -->
-    <footer class="bg-[#0B1120] text-slate-300 pt-10 pb-6 border-t border-slate-800 text-sm">
+    <footer class="bg-[#0B1120] text-slate-300 pt-10 pb-24 md:pb-6 border-t border-slate-800 text-sm">
       <div class="container-breakout">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pb-8 border-b border-slate-800">
           <!-- Cột Trái: AGARI & TÀI NGUYỄN HR -->
@@ -459,6 +464,32 @@
         </div>
       </div>
     </footer>
+
+    <!-- Thanh Truy Cập Nhanh Mobile (Bottom Navigation Bar) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] px-1.5 py-1.5">
+      <div class="grid grid-cols-5 gap-1">
+        <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-700 hover:bg-red-50 active:scale-95 transition">
+          <span class="text-base leading-none">📍</span>
+          <span class="text-[10px] font-bold mt-1">Điểm Danh</span>
+        </button>
+        <button type="button" data-open-modal="modalDangKyLich" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-purple-700 hover:bg-purple-50 active:scale-95 transition">
+          <span class="text-base leading-none">📋</span>
+          <span class="text-[10px] font-bold mt-1">ĐK Lịch</span>
+        </button>
+        <button type="button" data-open-modal="modalXinOff" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-agari-red hover:bg-red-50 active:scale-95 transition">
+          <span class="text-base leading-none">📅</span>
+          <span class="text-[10px] font-bold mt-1">Xin Off</span>
+        </button>
+        <button type="button" data-open-modal="modalCheckOffStatus" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-700 hover:bg-teal-50 active:scale-95 transition">
+          <span class="text-base leading-none">✅</span>
+          <span class="text-[10px] font-bold mt-1">KQ Off</span>
+        </button>
+        <button type="button" data-open-modal="modalNoiQuy" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-800 hover:bg-slate-100 active:scale-95 transition">
+          <span class="text-base leading-none">📖</span>
+          <span class="text-[10px] font-bold mt-1">Nội Quy</span>
+        </button>
+      </div>
+    </nav>
   </div>
 
 
@@ -2291,35 +2322,35 @@
             </div>
 
             <!-- Tính năng 4 -->
-            <div class="p-3 rounded-xl bg-white border border-slate-200 shadow-sm hover:border-emerald-300 transition">
+            <div class="p-3 rounded-xl bg-white border border-teal-200 shadow-sm hover:border-teal-400 transition">
               <div class="font-bold text-slate-900 flex items-center gap-2 mb-1">
-                <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">🔄</span>
-                <span>Xin Lên Ca & Xin Nghỉ Phép</span>
+                <span class="w-6 h-6 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center text-xs">✅</span>
+                <span>Kết Quả Duyệt Off (14h–18h)</span>
               </div>
               <p class="text-[11px] text-slate-500 leading-normal">
-                Gửi đơn xin off trước ca 5 tiếng hoặc xin tăng ca / làm bù (A-OS) để Quản lý duyệt vào danh sách làm việc.
+                Nhập Mã OPS để xem đơn đã được duyệt hay bị từ chối. Khung giờ duyệt: <strong>14:00 – 18:00 hằng ngày</strong>.
               </p>
             </div>
 
             <!-- Tính năng 5 -->
-            <div class="p-3 rounded-xl bg-white border border-slate-200 shadow-sm hover:border-indigo-300 transition">
+            <div class="p-3 rounded-xl bg-white border border-red-200 shadow-sm hover:border-red-400 transition">
               <div class="font-bold text-slate-900 flex items-center gap-2 mb-1">
-                <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs">👕</span>
-                <span>Cấp Phát & Báo Dư Vé</span>
+                <span class="w-6 h-6 rounded-lg bg-red-100 text-agari-red flex items-center justify-center text-xs">📅</span>
+                <span>Xin Off Có Chứng Từ</span>
               </div>
               <p class="text-[11px] text-slate-500 leading-normal">
-                Đăng ký đổi áo đồng phục, thẻ kho và báo dư vé xe. Tự động kiểm tra chống điền trùng ca trong ngày.
+                Báo trước <strong>1 ngày</strong> hoặc đột xuất <strong>trước 6 tiếng + ảnh chứng từ</strong>. Đơn sai quy định sẽ bị tự động từ chối.
               </p>
             </div>
 
             <!-- Tính năng 6 -->
-            <div class="p-3 rounded-xl bg-white border border-slate-200 shadow-sm hover:border-slate-400 transition">
+            <div class="p-3 rounded-xl bg-white border border-slate-300 shadow-sm hover:border-slate-500 transition">
               <div class="font-bold text-slate-900 flex items-center gap-2 mb-1">
-                <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs">📖</span>
-                <span>Nội Quy & An Toàn Kho</span>
+                <span class="w-6 h-6 rounded-lg bg-slate-900 text-amber-300 flex items-center justify-center text-xs">📖</span>
+                <span>Bảng Nội Quy Mới (Bắt Buộc)</span>
               </div>
               <p class="text-[11px] text-slate-500 leading-normal">
-                Quy định trang phục giày bít mũi, áo phản quang, chế độ thưởng phạt và hướng dẫn vận hành chi tiết.
+                Đầy đủ 3 món (áo phản quang, thẻ NV, giày/dép bít mũi). Nghỉ không phép <strong>Pending lương</strong>, nghỉ ngang <strong>không thanh toán lương</strong>.
               </p>
             </div>
           </div>
@@ -2364,23 +2395,23 @@
   </div>
 
   <!-- Javascript Modules (Tuân thủ cấu trúc & Cache-Busting Versioning v92) -->
-  <script src="./js/config.js?v=v127"></script>
-  <script src="./js/utils.js?v=v127"></script>
-  <script src="./js/firebaseInit.js?v=v127"></script>
-  <script src="./js/dataManager.js?v=v127"></script>
-  <script src="./js/employee.js?v=v127"></script>
-  <script src="./js/admin/adminCore.js?v=v127"></script>
-  <script src="./js/admin/adminUI.js?v=v127"></script>
-  <script src="./js/admin/adminSalary.js?v=v127"></script>
-  <script src="./js/admin/adminBooking.js?v=v127"></script>
-  <script src="./js/admin/adminRequests.js?v=v127"></script>
-  <script src="./js/admin/adminRegistration.js?v=v127"></script>
-  <script src="./js/admin/adminManager.js?v=v127"></script>
-  <script src="./js/registration/regAPI.js?v=v127"></script>
-  <script src="./js/registration/regApp.js?v=v127"></script>
-    <script src="./js/announcements.js?v=v127"></script>
-  <script src="./js/admin/adminAnnouncements.js?v=v127"></script>
-  <script src="./js/admin/adminLeaveApproval.js?v=v127"></script>
-  <script src="./js/app.js?v=v127"></script>
+  <script src="./js/config.js?v=v128"></script>
+  <script src="./js/utils.js?v=v128"></script>
+  <script src="./js/firebaseInit.js?v=v128"></script>
+  <script src="./js/dataManager.js?v=v128"></script>
+  <script src="./js/employee.js?v=v128"></script>
+  <script src="./js/admin/adminCore.js?v=v128"></script>
+  <script src="./js/admin/adminUI.js?v=v128"></script>
+  <script src="./js/admin/adminSalary.js?v=v128"></script>
+  <script src="./js/admin/adminBooking.js?v=v128"></script>
+  <script src="./js/admin/adminRequests.js?v=v128"></script>
+  <script src="./js/admin/adminRegistration.js?v=v128"></script>
+  <script src="./js/admin/adminManager.js?v=v128"></script>
+  <script src="./js/registration/regAPI.js?v=v128"></script>
+  <script src="./js/registration/regApp.js?v=v128"></script>
+    <script src="./js/announcements.js?v=v128"></script>
+  <script src="./js/admin/adminAnnouncements.js?v=v128"></script>
+  <script src="./js/admin/adminLeaveApproval.js?v=v128"></script>
+  <script src="./js/app.js?v=v128"></script>
 </body>
 </html>
