@@ -301,14 +301,23 @@ function handleRequest(data, shiftId, sheet) {
       ? _evaluateLeavePolicy(reqType, compReqDate, reqTargetShift, reqReason, evidenceUrl, new Date())
       : { valid: true, summary: "" };
 
-    var initialStatus = policyCheck.valid ? "CHỜ DUYỆT" : "TỰ ĐỘNG TỪ CHỐI";
-    var initialDecisionNote = policyCheck.valid ? "" : policyCheck.summary;
+    // Vẫn cho gửi đơn quá hạn / chưa đủ điều kiện và đưa về trạng thái CHỜ DUYỆT kèm ghi chú cảnh báo để Quản lý xem xét
+    var todayVNNow = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd");
+    if (reqType === "XIN OFF" && compReqDate && compReqDate < todayVNNow) {
+      return ContentService.createTextOutput(JSON.stringify({
+        success: false,
+        error: "Ngày xin nghỉ đã qua (" + reqDate + "). Không thể gửi đơn cho ngày trong quá khứ!"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var initialStatus = "CHỜ DUYỆT";
+    var initialDecisionNote = policyCheck.valid ? "" : ("⚠️ Cảnh báo quy định: " + policyCheck.summary);
 
     if (typeof _ensureXinOffExtendedHeaders === "function") {
       _ensureXinOffExtendedHeaders(reqSheet);
     }
 
-    // Thêm bản ghi vào sheet XIN_OFF (luôn lưu lại lịch sử kể cả đơn tự động từ chối để đối chiếu)
+    // Thêm bản ghi vào sheet XIN_OFF ở trạng thái CHỜ DUYỆT
     reqSheet.appendRow([
       reqTimestamp,
       reqEmpId,
@@ -324,21 +333,15 @@ function handleRequest(data, shiftId, sheet) {
       initialDecisionNote
     ]);
 
-    // Nếu hệ thống TỰ ĐỘNG TỪ CHỐI do vi phạm quy định -> trả lỗi rõ ràng & KHÔNG chuyển trạng thái OFF trong ca
-    if (!policyCheck.valid) {
-      return ContentService.createTextOutput(JSON.stringify({
-        success: false,
-        autoRejected: true,
-        error: "🚫 Hệ thống TỰ ĐỘNG TỪ CHỐI đơn do không đúng quy định: " + policyCheck.summary
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-
-    // Đơn hợp lệ -> Ở trạng thái CHỜ DUYỆT (Admin sẽ bấm Duyệt & Xác nhận trong tab Duyệt Nghỉ / Lên Ca để cập nhật vào ca trực)
     return sendJsonResponse({
       success: true,
       status: "pending",
+      isOverdue: !policyCheck.valid,
+      policyWarning: policyCheck.valid ? "" : policyCheck.summary,
       evidenceUrl: evidenceUrl,
-      message: "Đã tiếp nhận đơn " + reqType + " (Đang CHỜ QUẢN LÝ DUYỆT). Đơn chỉ có hiệu lực khi Quản lý bấm Xác Nhận!"
+      message: policyCheck.valid
+        ? ("Đã tiếp nhận đơn " + reqType + " (Đang CHỜ QUẢN LÝ DUYỆT). Đơn chỉ có hiệu lực khi Quản lý bấm Xác Nhận!")
+        : ("Đã tiếp nhận đơn " + reqType + " (QUÁ HẠN / CHỜ DUYỆT): " + policyCheck.summary)
     });
   } catch (reqErr) {
     return sendErrorResponse("Lỗi xử lý yêu cầu: " + reqErr.toString());

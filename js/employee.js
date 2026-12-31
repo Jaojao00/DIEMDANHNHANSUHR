@@ -646,46 +646,43 @@ const EmployeeModule = {
 
     if (offDate < todayVN) {
       Utils.showAlert(
-        '🚫 Hệ Thống Tự Động Từ Chối',
+        '🚫 Ngày Xin Nghỉ Không Hợp Lệ',
         'Ngày xin nghỉ đã qua. Không thể gửi đơn cho ngày trong quá khứ!',
         'error'
       );
       return;
     }
 
-    if (offDate === todayVN) {
-      // Nghỉ đột xuất trong ngày: kiểm tra mốc 6 tiếng trước giờ chốt chấm công/vào ca
-      const deadlineMin = targetShift.startsWith('22:00') ? (16 * 60) : (12 * 60);
-      const deadlineLabel = targetShift.startsWith('22:00') ? '16:00' : '12:00';
-      if (currentMinutes > deadlineMin) {
-        Utils.showAlert(
-          '🚫 Hệ Thống Tự Động Từ Chối (Quá Hạn)',
-          `Theo Nội quy AGARI HR, đơn xin nghỉ đột xuất cho ca <strong>${targetShift}</strong> bắt buộc gửi <strong>trước 6 tiếng (${deadlineLabel})</strong>.<br/><br/>Hiện đã quá hạn tiếp nhận. Nếu tự ý nghỉ sẽ bị tính <strong>Nghỉ không phép (Pending lương & trừ 280.000đ)</strong>!`,
-          'error'
-        );
-        return;
-      }
-
-      if (!evidenceFile) {
-        Utils.showAlert(
-          '🚫 Thiếu Chứng Từ Bắt Buộc',
-          'Đơn xin nghỉ đột xuất trong ngày <strong>BẮT BUỘC phải tải lên ảnh chứng từ xác thực</strong> (giấy khám bệnh, đơn thuốc có ngày hôm nay, giấy bệnh viện hoặc ảnh sự cố thực tế). Vui lòng đính kèm ảnh rồi gửi lại!',
-          'warning'
-        );
-        return;
-      }
-    }
-
-    // Kiểm tra lý do hợp lệ
+    // Kiểm tra lý do hợp lệ cơ bản
     const cleanReasonLower = reason.toLowerCase().trim();
-    const invalidVague = ['bận', 'ban', 'mệt', 'met', 'ngủ quên', 'ngu quen', 'việc riêng', 'viec rieng', 'bận việc', 'ban viec', 'bận việc riêng', 'ban viec rieng', 'không thích', 'khong thich', 'kẹt xe', 'ket xe', 'lười', 'luoi', 'nghỉ', 'nghi', 'off', 'xin off', 'xin nghỉ', 'xin nghi'];
-    if (reason.length < 6 || (invalidVague.includes(cleanReasonLower) && !evidenceFile)) {
+    if (reason.length < 3) {
       Utils.showAlert(
-        '🚫 Lý Do Không Hợp Lệ',
-        'Vui lòng ghi rõ lý do cụ thể (không chấp nhận lý do chung chung như "bận", "mệt", "việc riêng" khi không có chứng từ).',
+        'Thiếu Lý Do Xin Nghỉ',
+        'Vui lòng ghi rõ lý do xin nghỉ trước khi gửi đơn.',
         'warning'
       );
       return;
+    }
+
+    // Kiểm tra quá hạn / thiếu chứng từ (VẪN CHO GỬI nhưng gắn cảnh báo quá hạn & đưa về CHỜ DUYỆT)
+    const warningList = [];
+    let isOverdue = false;
+    let deadlineLabel = targetShift.startsWith('22:00') ? '16:00' : '12:00';
+
+    if (offDate === todayVN) {
+      const deadlineMin = targetShift.startsWith('22:00') ? (16 * 60) : (12 * 60);
+      if (currentMinutes > deadlineMin) {
+        isOverdue = true;
+        warningList.push(`Đơn gửi <strong>QUÁ HẠN mốc 6 tiếng (${deadlineLabel})</strong> cho ca ${targetShift}`);
+      }
+      if (!evidenceFile) {
+        warningList.push('Chưa đính kèm <strong>ảnh chứng từ xác thực</strong> cho đơn nghỉ đột xuất');
+      }
+    }
+
+    const invalidVague = ['bận', 'ban', 'mệt', 'met', 'ngủ quên', 'ngu quen', 'việc riêng', 'viec rieng', 'bận việc', 'ban viec', 'bận việc riêng', 'ban viec rieng', 'không thích', 'khong thich', 'kẹt xe', 'ket xe', 'lười', 'luoi', 'nghỉ', 'nghi', 'off', 'xin off', 'xin nghỉ', 'xin nghi'];
+    if (reason.length < 6 || (invalidVague.includes(cleanReasonLower) && !evidenceFile)) {
+      warningList.push('Lý do xin nghỉ còn ngắn/chung chung (dễ bị từ chối nếu không có chứng từ)');
     }
 
     Utils.showLoading(evidenceFile ? 'Đang nén ảnh chứng từ & gửi đơn chờ Quản lý duyệt...' : 'Đang gửi đơn xin nghỉ chờ Quản lý duyệt...');
@@ -713,22 +710,35 @@ const EmployeeModule = {
         targetShift: targetShift,
         evidenceBase64: evidenceBase64,
         driveFolderId: CONFIG.GDRIVE_FOLDER_ID,
+        allowOverduePending: true,
         timestamp: Utils.getCurrentVNTime()
       });
 
       Utils.hideLoading();
 
       if (res && res.success) {
-        Utils.showAlert(
-          'Đã Gửi Đơn (Chờ Quản Lý Duyệt)',
-          `Đơn xin nghỉ ca <strong>${targetShift}</strong> ngày <strong>${offDate}</strong> đã được tiếp nhận và đang ở trạng thái <strong>CHỜ DUYỆT</strong>.<br/><br/><span style="color:#b91c1c;font-weight:700;">Lưu ý:</span> Đơn chỉ có hiệu lực khi Quản lý bấm <strong>ĐÃ DUYỆT</strong> trên hệ thống!`,
-          'success'
-        );
+        if (isOverdue || warningList.length > 0 || res.isOverdue || res.policyWarning) {
+          const warnHtml = warningList.length
+            ? `<ul style="text-align:left;margin:8px 0 10px 18px;list-style:disc;color:#991b1b;">${warningList.map((w) => `<li>${w}</li>`).join('')}</ul>`
+            : (res.policyWarning ? `<div style="margin:8px 0;color:#991b1b;">${Utils.escapeHtml(res.policyWarning)}</div>` : '');
+
+          Utils.showAlert(
+            isOverdue ? '⚠️ Đã Gửi Đơn (Quá Hạn – Chờ Duyệt)' : '⚠️ Đã Gửi Đơn (Cảnh Báo – Chờ Duyệt)',
+            `Đơn xin nghỉ ca <strong>${targetShift}</strong> ngày <strong>${offDate}</strong> đã được hệ thống ghi nhận ở trạng thái <strong>⏳ CHỜ DUYỆT</strong>.<br/>${warnHtml}<div style="font-size:12px;color:#b45309;font-weight:700;">Lưu ý: Quản lý duyệt đơn trong khung 14:00 – 18:00. Đơn chỉ có hiệu lực khi hiện ✅ ĐÃ DUYỆT tại mục "Kết Quả Duyệt Off"!</div>`,
+            'warning'
+          );
+        } else {
+          Utils.showAlert(
+            'Đã Gửi Đơn (Chờ Quản Lý Duyệt)',
+            `Đơn xin nghỉ ca <strong>${targetShift}</strong> ngày <strong>${offDate}</strong> đã được tiếp nhận và đang ở trạng thái <strong>⏳ CHỜ DUYỆT</strong>.<br/><br/><span style="color:#b91c1c;font-weight:700;">Lưu ý:</span> Đơn chỉ có hiệu lực khi Quản lý bấm <strong>ĐÃ DUYỆT</strong> (khung giờ duyệt 14:00 – 18:00)!`,
+            'success'
+          );
+        }
         form.reset();
         window.App?.closeModal('modalXinOff');
       } else {
         Utils.showAlert(
-          res && res.autoRejected ? '🚫 Hệ Thống Tự Động Từ Chối' : 'Lỗi',
+          'Không Thể Gửi Đơn',
           (res && (res.error || res.message)) || 'Không thể lưu đơn xin nghỉ.',
           'error'
         );
