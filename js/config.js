@@ -1,10 +1,13 @@
 // CẤU HÌNH HỆ THỐNG AGARI HR (DIEMDANHNHANSUHR - v101)
 const CONFIG = {
-  VERSION: 'v129',
+  VERSION: 'v130',
   APP_NAME: 'Tài Nguyễn HR - Agari HR Operations Portal',
   
-  // Khóa cổng Xin Off theo khoảng ngày (để null khi mở bình thường; điền { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' } khi cần khóa)
-  XIN_OFF_LOCK: null,
+  // Khóa cổng Xin Off theo khoảng ngày (tự động mở lại từ ngày 05/01/2027)
+  XIN_OFF_LOCK: {
+    from: '2027-01-01',
+    to: '2027-01-04'
+  },
   
   // Google Apps Script REST API Web App Endpoint
   APPS_SCRIPT_URL: (() => {

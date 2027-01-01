@@ -251,16 +251,16 @@ function handleRequest(data, shiftId, sheet) {
     }
     var compReqDate = normDate(reqDate);
 
-    // Khóa chức năng XIN OFF theo khoảng ngày cấu hình (để trống "" khi mở bình thường)
+    // Khóa chức năng XIN OFF đến hết ngày 04/01/2027 (tự động mở lại từ 05/01/2027)
     if (reqType === "XIN OFF") {
-      var lockFrom = "";
-      var lockTo = "";
+      var lockFrom = "2027-01-01";
+      var lockTo = "2027-01-04";
       if (lockFrom && lockTo) {
         var todayVNStr = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd");
         if ((todayVNStr >= lockFrom && todayVNStr <= lockTo) || (compReqDate >= lockFrom && compReqDate <= lockTo)) {
           return ContentService.createTextOutput(JSON.stringify({
             success: false,
-            error: "Hệ thống đang tạm khóa chức năng Xin Off theo thông báo của Quản lý kho."
+            error: "Hệ thống đã tạm khóa chức năng Xin Off đến hết ngày 04/01/2027. Cổng sẽ tự động mở lại từ ngày 05/01/2027!"
           })).setMimeType(ContentService.MimeType.JSON);
         }
       }
